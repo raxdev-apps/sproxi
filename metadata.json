@@ -1,0 +1,8 @@
+{
+  "name": "Sproxi — 3D Self-Care Pet",
+  "description": "Raise a tiny 3D sprout that grows when you do. Interactive 3D virtual pet with focus timer, daily habits, mood mirror, 12 emotions, and cozy mini-games.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

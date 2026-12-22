@@ -1,0 +1,155 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --surface-canvas: #F5EFE6;
+  --surface-elevated: #FFFDF8;
+  --surface-muted: #EDE4D6;
+  --ink-primary: #3A2D24;
+  --ink-secondary: #736255;
+  --accent-sprout: #6B9B42;
+  --accent-heart: #E6A92E;
+  --accent-mint: #78B8AD;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.safe-top {
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+}
+
+.safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes popIn {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-pop-in {
+  animation: popIn 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Custom subtle scrollbars inside drawers */
+.sproxi-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.sproxi-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sproxi-scroll::-webkit-scrollbar-thumb {
+  background: rgba(58, 45, 36, 0.18);
+  border-radius: 999px;
+}
+
+@keyframes sproxiRainFall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(12deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.72;
+  }
+  85% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(-18vw, 108vh, 0) rotate(12deg);
+    opacity: 0;
+  }
+}
+
+@keyframes sproxiPetalFall {
+  0% {
+    transform: translate3d(0, -8vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.88;
+  }
+  50% {
+    transform: translate3d(28px, 52vh, 0) rotate(160deg);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(-18px, 108vh, 0) rotate(330deg);
+    opacity: 0;
+  }
+}
+
+@keyframes sproxiSnowFall {
+  0% {
+    transform: translate3d(0, -6vh, 0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate3d(16px, 50vh, 0);
+    opacity: 0.82;
+  }
+  100% {
+    transform: translate3d(-12px, 106vh, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes sproxiAuroraShift {
+  0%, 100% {
+    filter: hue-rotate(0deg) saturate(1.2);
+  }
+  50% {
+    filter: hue-rotate(65deg) saturate(1.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pop-in {
+    animation: none;
+  }
+}

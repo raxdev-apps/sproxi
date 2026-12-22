@@ -1,0 +1,1938 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kalček 4.0 — Sproxi 3D</title>
+<meta name="description" content="Interaktivni 3D lik Kalček (Sproxi): mehak vinilni 3D lik s kalčkom na glavi, žarečim srčkom in jajčno lupinico, 11 čustvi, kopeljo, praznovanjem in hojo.">
+<!--
+  KALČEK 4.0 – nadgrajeni proceduralni 3D lik v three.js r170 (RAXDEV / Sproxi)
+  -----------------------------------------------------------------------------
+  Vse je v tej eni datoteki: model, materiali, proceduralne teksture, selektivni bloom,
+  vzmetna fizika kalčka, 11 čustev, akcije, kakovost (nizka/visoka) in izvoz .GLB.
+  Javni API:
+    window.kalcek.setEmotion('idle'|'happy'|'sad'|'sleepy'|'hungry'|'love'|'surprised'|'angry'|'bored'|'sick'|'sleeping')
+    window.kalcek.walkTo(x, z)
+    window.kalcek.wave()
+    window.kalcek.feed()
+    window.kalcek.dance()
+    window.kalcek.bath()
+    window.kalcek.celebrate()
+    window.kalcek.sleep()
+    window.kalcek.jump()
+    window.kalcek.setQuality('high'|'low')
+    window.kalcek.exportGLB()
+    window.kalcek._step(sec, n)
+-->
+<style>
+:root{
+  --bg1:#fff7ec;
+  --bg2:#f1e1ce;
+  --surface:rgba(255,253,248,0.94);
+  --border:rgba(59,42,32,0.12);
+  --ink:#3b2a20;
+  --soft:#7d6454;
+  --chip:#ffffff;
+  --acc:#ffb52e;
+  --leaf:#5fae2e;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{
+  margin:0;height:100%;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 35%,var(--bg1),var(--bg2));
+  color:var(--ink);
+  font:14px/1.4 "Nunito",system-ui,-apple-system,sans-serif;
+  user-select:none;-webkit-user-select:none;
+}
+canvas{display:block;touch-action:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#top{
+  position:fixed;top:12px;left:12px;right:12px;
+  display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
+  pointer-events:none;z-index:10;
+}
+.title-card{
+  pointer-events:auto;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:18px;padding:8px 14px;
+  box-shadow:0 4px 16px rgba(59,42,32,0.08);
+}
+.title-card b{font-size:17px;font-weight:800;letter-spacing:-0.01em}
+.title-card small{display:block;font-size:11.5px;color:var(--soft)}
+.top-right{
+  pointer-events:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;
+}
+#mood{
+  padding:7px 13px;border-radius:14px;
+  background:var(--surface);border:1px solid var(--border);
+  box-shadow:0 3px 12px rgba(59,42,32,0.08);
+  font-weight:800;font-size:12.5px;
+}
+.top-btn{
+  min-height:36px;border:1px solid var(--border);border-radius:14px;
+  padding:6px 12px;background:var(--surface);color:var(--ink);
+  font:700 12px "Nunito",system-ui,sans-serif;cursor:pointer;
+  box-shadow:0 3px 12px rgba(59,42,32,0.08);
+}
+.top-btn:hover{background:#fff3dc}
+.top-btn.dark{background:#3b2a20;color:#fffdf8;border-color:#3b2a20}
+.top-btn.dark:hover{background:#523c2f}
+
+#dock-wrap{
+  position:fixed;left:50%;bottom:12px;transform:translateX(-50%);
+  width:min(860px,95vw);display:flex;flex-direction:column;align-items:center;
+  pointer-events:none;z-index:10;
+}
+#toggle-dock{
+  pointer-events:auto;margin-bottom:6px;
+  border:1px solid var(--border);border-radius:999px;
+  padding:4px 13px;background:var(--surface);color:var(--soft);
+  font:700 11.5px "Nunito",system-ui,sans-serif;cursor:pointer;
+  box-shadow:0 2px 10px rgba(59,42,32,0.08);
+}
+#ui{
+  pointer-events:auto;width:100%;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:22px;padding:10px;
+  box-shadow:0 10px 30px rgba(59,42,32,0.12);
+  display:flex;flex-direction:column;gap:8px;
+  transition:transform .24s ease,opacity .22s ease;
+}
+#dock-wrap.collapsed #ui{
+  transform:translateY(120%);opacity:0;pointer-events:none;position:absolute;bottom:0;
+}
+.row{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
+#ui button{
+  min-height:36px;border:1px solid rgba(59,42,32,0.09);border-radius:13px;
+  padding:6px 11px;background:var(--chip);color:var(--ink);
+  font:700 12.5px "Nunito",system-ui,sans-serif;
+  box-shadow:0 1px 4px rgba(59,42,32,0.06);cursor:pointer;
+  transition:background .15s,transform .1s;
+}
+#ui button:hover{background:#fff4dc}
+#ui button:active{transform:scale(0.96)}
+#ui button.on{background:var(--acc);color:#3b2400;border-color:rgba(160,100,0,0.22)}
+#ui button.act{background:#f2f7ea;border-color:rgba(95,174,46,0.28);color:#2f5c14}
+#ui button.act:hover{background:#e3f0d3}
+#ui button:focus-visible,.top-btn:focus-visible,#toggle-dock:focus-visible{
+  outline:3px solid var(--leaf);outline-offset:2px;
+}
+.hint{
+  text-align:center;font-size:11px;color:var(--soft);margin-top:-2px;
+}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+<div id="top">
+  <div class="title-card">
+    <b>Kalček 4.0</b>
+    <small>Tapni na tla za hojo · klikni nanj za ščegetanje · WASD / Preslednica</small>
+  </div>
+  <div class="top-right">
+    <div id="mood">Mirno 🙂</div>
+    <button type="button" class="top-btn" id="qBtn" title="Preklopi kakovost za mobilne naprave">Kakovost: Visoka</button>
+    <button type="button" class="top-btn dark" id="exp">⬇ Izvozi GLB</button>
+  </div>
+</div>
+
+<div id="dock-wrap">
+  <button type="button" id="toggle-dock">▾ Skrij meni (H)</button>
+  <div id="ui">
+    <div class="row">
+      <button type="button" data-e="idle" class="on">Mirno</button>
+      <button type="button" data-e="happy">Vesel</button>
+      <button type="button" data-e="sad">Žalosten</button>
+      <button type="button" data-e="sleepy">Zaspan</button>
+      <button type="button" data-e="sleeping">Spanje</button>
+      <button type="button" data-e="hungry">Lačen</button>
+      <button type="button" data-e="love">Zaljubljen</button>
+      <button type="button" data-e="surprised">Presenečen</button>
+      <button type="button" data-e="angry">Jezen</button>
+      <button type="button" data-e="bored">Dolgočasen</button>
+      <button type="button" data-e="sick">Bolan</button>
+    </div>
+    <div class="row">
+      <button type="button" class="act" data-a="feed">🍪 Nahrani</button>
+      <button type="button" class="act" data-a="bath">🫧 Kopel</button>
+      <button type="button" class="act" data-a="wave">👋 Pomahaj</button>
+      <button type="button" class="act" data-a="dance">💃 Ples</button>
+      <button type="button" class="act" data-a="jump">⬆ Skoči</button>
+      <button type="button" class="act" data-a="celebrate">🎉 Praznovanje</button>
+    </div>
+    <div class="hint">Povleci za 360° vrtenje · Tipka H skrije/prikaže meni</div>
+  </div>
+</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+{
+// =====================================================================
+//  0. SOFTWARE WEBGL GUARD & QUALITY STATE
+// =====================================================================
+const isSoftwareGl = (() => {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    if (!gl) return true;
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+    const gpu = String(gl.getParameter(param));
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+  } catch { return true; }
+})();
+
+const isMobileHint = /iPhone|iPad|Android/i.test(navigator.userAgent);
+let quality = isSoftwareGl ? 'low' : 'high';
+const SEG_SCALE = isMobileHint ? 0.8 : 1.0;
+const seg = (n) => Math.max(8, Math.round(n * SEG_SCALE));
+
+// =====================================================================
+//  1. RENDERER, SCENA, STUDIO SVETLOBA & SELEKTIVNI BLOOM
+// =====================================================================
+const renderer = new THREE.WebGLRenderer({
+  antialias: !isSoftwareGl,
+  powerPreference: 'high-performance',
+  preserveDrawingBuffer: true,
+});
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.02;
+renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(devicePixelRatio, quality === 'high' ? 2 : 1.25));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = !isSoftwareGl;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const BG_COLOR = new THREE.Color(0xf8f1e7);
+const BLACK_COLOR = new THREE.Color(0x000000);
+scene.background = BG_COLOR;
+const sceneFog = new THREE.Fog(0xf8f1e7, 8.5, 19);
+scene.fog = sceneFog;
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.52;
+pmrem.dispose();
+
+const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.05, 60);
+camera.position.set(0, 1.18, 5.55);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0.74, 0);
+controls.enablePan = false;
+controls.enableDamping = !isSoftwareGl;
+controls.dampingFactor = 0.06;
+controls.minDistance = 1.8;
+controls.maxDistance = 9.5;
+controls.maxPolarAngle = Math.PI * 0.49;
+
+// 3-točkovna mehka studijska osvetlitev (warm key + big soft fill + subtle rim + hemi)
+const key = new THREE.DirectionalLight(0xfff0dc, 1.58);
+key.position.set(2.4, 4.6, 3.4);
+key.castShadow = !isSoftwareGl;
+key.shadow.mapSize.set(quality === 'high' ? 2048 : 512, quality === 'high' ? 2048 : 512);
+key.shadow.radius = 6;
+key.shadow.bias = -0.0005;
+key.shadow.normalBias = 0.018;
+Object.assign(key.shadow.camera, { left: -3.2, right: 3.2, top: 3.2, bottom: -1.2, near: 0.5, far: 13 });
+scene.add(key, key.target);
+
+const fillLight = new THREE.DirectionalLight(0xffe9d8, 0.62);
+fillLight.position.set(-3.4, 2.2, 2.8);
+scene.add(fillLight);
+
+const rim = new THREE.DirectionalLight(0xfff0dd, 0.55);
+rim.position.set(-2.6, 2.8, -3.2);
+scene.add(rim);
+
+const hemi = new THREE.HemisphereLight(0xfffbf5, 0xd8a88b, 0.52);
+scene.add(hemi);
+
+// Selective Bloom Setup (Layer 1 = SAMO žareči srček & iskrice; koža in ozadje ostanejo čisti!)
+const BLOOM_LAYER = 1;
+const bloomLayer = new THREE.Layers();
+bloomLayer.set(BLOOM_LAYER);
+const darkMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+const savedMats = new Map();
+
+const renderScenePass = new RenderPass(scene, camera);
+const bloomPass = new UnrealBloomPass(
+  new THREE.Vector2(Math.max(1, innerWidth / 2), Math.max(1, innerHeight / 2)),
+  0.82, // strength
+  0.58, // radius
+  0.08, // threshold (nizko, ker rendiramo samo srček!)
+);
+const bloomComposer = new EffectComposer(renderer);
+bloomComposer.renderToScreen = false;
+bloomComposer.addPass(renderScenePass);
+bloomComposer.addPass(bloomPass);
+
+const mixPass = new ShaderPass(
+  new THREE.ShaderMaterial({
+    uniforms: {
+      baseTexture: { value: null },
+      bloomTexture: { value: bloomComposer.renderTarget2.texture },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D baseTexture;
+      uniform sampler2D bloomTexture;
+      varying vec2 vUv;
+      void main() {
+        vec4 base = texture2D(baseTexture, vUv);
+        vec4 glow = texture2D(bloomTexture, vUv);
+        gl_FragColor = vec4(base.rgb + glow.rgb * 0.85, base.a);
+      }
+    `,
+  }),
+  'baseTexture',
+);
+mixPass.needsSwap = true;
+
+const finalComposer = new EffectComposer(renderer);
+finalComposer.addPass(renderScenePass);
+finalComposer.addPass(mixPass);
+finalComposer.addPass(new OutputPass());
+
+function darkenNonBloomed(obj) {
+  if ((obj.isMesh || obj.isSprite) && !bloomLayer.test(obj.layers)) {
+    savedMats.set(obj, obj.material);
+    obj.material = darkMat;
+  }
+}
+function restoreMaterials(obj) {
+  const m = savedMats.get(obj);
+  if (m) {
+    obj.material = m;
+    savedMats.delete(obj);
+  }
+}
+
+// =====================================================================
+//  2. PROCEDURALNE TEKSTURE (Vinyl normal map, Iris, Freckles, Eggshell, Shadow)
+// =====================================================================
+const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+// 2A. Mikro-zrnatost silikona/vinila (tangent-space normal map, linear)
+function createVinylNormalMap(size = 256, strength = 1.6) {
+  const h = new Float32Array(size * size);
+  // deterministični več-oktavni šum brez šivov (periodični)
+  const hash = (x, y) => {
+    const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+    return n - Math.floor(n);
+  };
+  const vnoise = (u, v, freq) => {
+    const x = u * freq, y = v * freq;
+    const x0 = Math.floor(x), y0 = Math.floor(y);
+    const fx = x - x0, fy = y - y0;
+    const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    const a = hash(x0 % freq, y0 % freq);
+    const b = hash((x0 + 1) % freq, y0 % freq);
+    const c = hash(x0 % freq, (y0 + 1) % freq);
+    const d = hash((x0 + 1) % freq, (y0 + 1) % freq);
+    return (a + (b - a) * sx) + ((c + (d - c) * sx) - (a + (b - a) * sx)) * sy;
+  };
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const u = x / size, v = y / size;
+      h[y * size + x] = vnoise(u, v, 24) * 0.55 + vnoise(u, v, 56) * 0.30 + vnoise(u, v, 112) * 0.15;
+    }
+  }
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const ctx = c.getContext('2d');
+  const img = ctx.createImageData(size, size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const l = h[y * size + ((x - 1 + size) % size)];
+      const r = h[y * size + ((x + 1) % size)];
+      const u = h[((y - 1 + size) % size) * size + x];
+      const d = h[((y + 1) % size) * size + x];
+      let nx = (l - r) * strength, ny = (u - d) * strength, nz = 1.0;
+      const inv = 1 / Math.hypot(nx, ny, nz);
+      nx *= inv; ny *= inv; nz *= inv;
+      const idx = (y * size + x) * 4;
+      img.data[idx] = Math.round((nx * 0.5 + 0.5) * 255);
+      img.data[idx + 1] = Math.round((ny * 0.5 + 0.5) * 255);
+      img.data[idx + 2] = Math.round((nz * 0.5 + 0.5) * 255);
+      img.data[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(5, 5);
+  return t; // linear NoColorSpace!
+}
+
+// 2B. Bogata Pixar šarenica (temen espresso + topel kostanjev rob + spodnji odboj)
+function createIrisTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const x = c.getContext('2d');
+  x.fillStyle = '#241008'; x.fillRect(0, 0, 256, 256);
+  const cx = 128, cy = 128;
+  // topel kostanjev prstan v spodnjem in zunanjem delu
+  const g1 = x.createRadialGradient(cx, cy + 20, 14, cx, cy + 12, 92);
+  g1.addColorStop(0.0, '#8d4720');
+  g1.addColorStop(0.55, '#6a3115');
+  g1.addColorStop(0.82, '#3a180b');
+  g1.addColorStop(1.0, '#1e0b05');
+  x.fillStyle = g1; x.beginPath(); x.arc(cx, cy + 6, 94, 0, Math.PI * 2); x.fill();
+  // fina radialna vlakna šarenice
+  x.strokeStyle = 'rgba(186,112,62,0.18)'; x.lineWidth = 1.6;
+  for (let i = 0; i < 48; i++) {
+    const a = (i / 48) * Math.PI * 2;
+    x.beginPath();
+    x.moveTo(cx + Math.cos(a) * 34, cy + Math.sin(a) * 34);
+    x.lineTo(cx + Math.cos(a) * 86, cy + Math.sin(a) * 86);
+    x.stroke();
+  }
+  // spodnji medeni odboj (živost oči)
+  const bounce = x.createRadialGradient(cx, cy + 52, 4, cx, cy + 52, 34);
+  bounce.addColorStop(0, 'rgba(225,152,92,0.58)');
+  bounce.addColorStop(1, 'rgba(225,152,92,0)');
+  x.fillStyle = bounce; x.beginPath(); x.ellipse(cx, cy + 52, 36, 20, 0, 0, Math.PI * 2); x.fill();
+  // globoka temna zenica
+  const pup = x.createRadialGradient(cx, cy - 4, 8, cx, cy - 2, 48);
+  pup.addColorStop(0, '#100603');
+  pup.addColorStop(0.8, '#1a0a05');
+  pup.addColorStop(1, 'rgba(26,10,5,0)');
+  x.fillStyle = pup; x.beginPath(); x.arc(cx, cy - 2, 48, 0, Math.PI * 2); x.fill();
+
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = maxAniso;
+  return t;
+}
+
+// 2C. Nežne pegice za čelo (decal tekstura, brez štrlečih kroglic)
+function createFreckleDecalTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+  const x = c.getContext('2d');
+  x.clearRect(0, 0, 512, 256);
+  const spots = [
+    [138, 134, 8], [168, 108, 6.5], [116, 162, 6], [202, 92, 5.5],
+    [252, 86, 6], [296, 98, 7], [344, 118, 8], [378, 148, 6.5],
+    [322, 138, 5.5], [186, 142, 5], [228, 118, 5.5], [396, 174, 5.5],
+  ];
+  for (const [fx, fy, fr] of spots) {
+    const g = x.createRadialGradient(fx, fy, 0, fx, fy, fr * 1.6);
+    g.addColorStop(0, 'rgba(196,120,86,0.44)');
+    g.addColorStop(0.55, 'rgba(196,120,86,0.18)');
+    g.addColorStop(1, 'rgba(196,120,86,0)');
+    x.fillStyle = g;
+    x.beginPath(); x.arc(fx, fy, fr * 1.6, 0, Math.PI * 2); x.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = maxAniso;
+  return t;
+}
+
+// 2D. Pikčasta mat jajčna lupina (svetlo modro-metina s finimi pikami in robnim AO)
+function createEggshellTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0.0, '#b5d6df');
+  g.addColorStop(0.55, '#a1c7d3');
+  g.addColorStop(1.0, '#89b1be');
+  x.fillStyle = g; x.fillRect(0, 0, 512, 512);
+  // ročno izdelan pikčast porcelan
+  for (let i = 0; i < 420; i++) {
+    const px = ((i * 197.3) % 512);
+    const py = ((i * 313.7) % 512);
+    const r = 1.2 + (i % 5) * 0.7;
+    x.fillStyle = i % 3 === 0 ? 'rgba(245,250,248,0.34)' : 'rgba(92,126,138,0.22)';
+    x.beginPath(); x.arc(px, py, r, 0, Math.PI * 2); x.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = maxAniso;
+  return t;
+}
+
+// 2E. Mehka kontaktna senca pod stopali
+function createContactShadowTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const x = c.getContext('2d');
+  const g = x.createRadialGradient(128, 128, 8, 128, 128, 124);
+  g.addColorStop(0.0, 'rgba(72,46,28,0.44)');
+  g.addColorStop(0.45, 'rgba(84,54,34,0.22)');
+  g.addColorStop(0.78, 'rgba(94,64,42,0.06)');
+  g.addColorStop(1.0, 'rgba(94,64,42,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// 2F. Mehki zlati halo za srček (za Nizko kakovost & dodatno toplino)
+function createHeartHaloTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const x = c.getContext('2d');
+  const g = x.createRadialGradient(128, 128, 10, 128, 128, 124);
+  g.addColorStop(0.0, 'rgba(255,230,130,0.75)');
+  g.addColorStop(0.42, 'rgba(255,186,62,0.34)');
+  g.addColorStop(1.0, 'rgba(255,170,40,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+const vinylNormalMap = createVinylNormalMap(256, 1.45);
+const shellNormalMap = createVinylNormalMap(256, 2.2);
+shellNormalMap.repeat.set(4, 4);
+const irisTex = createIrisTexture();
+const freckleTex = createFreckleDecalTexture();
+const shellTex = createEggshellTexture();
+const contactShadowTex = createContactShadowTexture();
+const heartHaloTex = createHeartHaloTexture();
+
+// =====================================================================
+//  3. TLA & KONTAKTNA SENCA
+// =====================================================================
+const ground = new THREE.Mesh(
+  new THREE.CircleGeometry(3.25, 96),
+  new THREE.MeshStandardMaterial({ color: 0xf4eadc, roughness: 0.96, metalness: 0 }),
+);
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.name = 'ground';
+scene.add(ground);
+
+const grassRing = new THREE.Mesh(
+  new THREE.RingGeometry(3.06, 3.25, 96),
+  new THREE.MeshStandardMaterial({ color: 0xc8dfa7, roughness: 0.95, metalness: 0 }),
+);
+grassRing.rotation.x = -Math.PI / 2; grassRing.position.y = 0.002;
+scene.add(grassRing);
+
+// Zlat obroč ob kliku na tla (vizualna povratna informacija za hojo)
+const walkRing = new THREE.Mesh(
+  new THREE.RingGeometry(0.11, 0.16, 32),
+  new THREE.MeshBasicMaterial({ color: 0xffbf40, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }),
+);
+walkRing.rotation.x = -Math.PI / 2; walkRing.position.y = 0.006; walkRing.visible = false;
+scene.add(walkRing);
+let walkRingAge = 99;
+
+// Dinamična mehka kontaktna senca pod stopali (sledi Kalčku in se krči pri skoku)
+const contactShadow = new THREE.Mesh(
+  new THREE.PlaneGeometry(1.05, 0.92),
+  new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, opacity: 0.72, depthWrite: false }),
+);
+contactShadow.rotation.x = -Math.PI / 2;
+contactShadow.position.y = 0.004;
+scene.add(contactShadow);
+
+// =====================================================================
+//  4. MATERIALI (Vinyl SSS + Sick tint shader + Backlit translucency za liste)
+// =====================================================================
+const SKIN = 0xf7c9ab;
+const sssUniforms = {
+  uSssColor: { value: new THREE.Color(0xff9b70) },
+  uSickTint: { value: new THREE.Color(0xa6c88d) },
+  uSickMix: { value: 0.0 },
+};
+
+function attachSkinSSS(mat, sssStrength = 0.24) {
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uSssColor = sssUniforms.uSssColor;
+    shader.uniforms.uSickTint = sssUniforms.uSickTint;
+    shader.uniforms.uSickMix = sssUniforms.uSickMix;
+    shader.uniforms.uSssStrength = { value: sssStrength };
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        uniform vec3 uSssColor;
+        uniform vec3 uSickTint;
+        uniform float uSickMix;
+        uniform float uSssStrength;`,
+      )
+      .replace(
+        '#include <dithering_fragment>',
+        `
+        vec3 nView = normalize(vNormal);
+        vec3 vDir = normalize(vViewPosition);
+        float fresnelRim = pow(1.0 - max(dot(nView, vDir), 0.0), 2.35);
+        float wrapLight = smoothstep(-0.35, 0.85, nView.y * 0.4 + 0.55);
+        vec3 sssTint = mix(uSssColor, uSickTint, uSickMix * 0.75);
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * mix(vec3(1.0), vec3(0.84, 1.03, 0.80), uSickMix), uSickMix * 0.68);
+        gl_FragColor.rgb += sssTint * (fresnelRim * uSssStrength + (1.0 - wrapLight) * uSssStrength * 0.28);
+        #include <dithering_fragment>
+        `,
+      );
+  };
+  return mat;
+}
+
+function attachLeafTranslucency(mat) {
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <dithering_fragment>',
+      `
+      vec3 ln = normalize(vNormal);
+      vec3 lv = normalize(vViewPosition);
+      float rimGlow = pow(1.0 - abs(dot(ln, lv)), 1.9);
+      gl_FragColor.rgb += vec3(0.46, 0.76, 0.14) * rimGlow * 0.28;
+      #include <dithering_fragment>
+      `,
+    );
+  };
+  return mat;
+}
+
+const phys = (o) => new THREE.MeshPhysicalMaterial({ roughness: 0.52, ...o });
+
+const M = {
+  skin: attachSkinSSS(phys({
+    color: SKIN, roughness: 0.54, sheen: 0.82, sheenColor: 0xffd7c2, sheenRoughness: 0.52,
+    clearcoat: 0.10, clearcoatRoughness: 0.50,
+    normalMap: vinylNormalMap, normalScale: new THREE.Vector2(0.11, 0.11),
+    name: 'skin',
+  }), 0.24),
+  skinHead: attachSkinSSS(phys({
+    vertexColors: true, roughness: 0.52, sheen: 0.85, sheenColor: 0xffd8c4, sheenRoughness: 0.50,
+    clearcoat: 0.11, clearcoatRoughness: 0.48,
+    normalMap: vinylNormalMap, normalScale: new THREE.Vector2(0.10, 0.10),
+    name: 'skin_head',
+  }), 0.25),
+  leaf: attachLeafTranslucency(phys({
+    color: 0x62b42e, roughness: 0.30, clearcoat: 0.45, clearcoatRoughness: 0.25,
+    sheen: 0.55, sheenColor: 0xd9ff9b, sheenRoughness: 0.45,
+    side: THREE.DoubleSide, name: 'leaf',
+  })),
+  vein: phys({ color: 0xa0d86e, roughness: 0.38, name: 'vein' }),
+  stem: attachLeafTranslucency(phys({ color: 0x72bc3e, roughness: 0.42, clearcoat: 0.26, name: 'stem' })),
+  white: phys({ color: 0xfdfbf7, roughness: 0.14, clearcoat: 0.9, name: 'sclera' }),
+  iris: phys({ map: irisTex, roughness: 0.08, clearcoat: 1.0, clearcoatRoughness: 0.06, envMapIntensity: 1.25, name: 'iris' }),
+  hl: new THREE.MeshBasicMaterial({ color: 0xffffff, name: 'highlight' }),
+  mouth: phys({ color: 0x5c1c22, roughness: 0.42, name: 'mouth' }),
+  tongue: phys({ color: 0xee8a8e, roughness: 0.36, clearcoat: 0.45, name: 'tongue' }),
+  freckleDecal: new THREE.MeshBasicMaterial({
+    map: freckleTex, transparent: true, opacity: 0.95, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, name: 'freckles',
+  }),
+  heart: phys({
+    color: 0xffd66e, emissive: 0xffaa28, emissiveIntensity: 1.65,
+    roughness: 0.22, clearcoat: 0.85, name: 'heart_glow',
+  }),
+  shell: phys({
+    map: shellTex, roughness: 0.74, clearcoat: 0.14, clearcoatRoughness: 0.55,
+    normalMap: shellNormalMap, normalScale: new THREE.Vector2(0.16, 0.16),
+    side: THREE.DoubleSide, name: 'eggshell',
+  }),
+  shellIn: phys({ color: 0xdcebf0, roughness: 0.88, side: THREE.DoubleSide, name: 'eggshell_inner' }),
+  crack: phys({ color: 0x6f8f9b, roughness: 0.85, name: 'crack' }),
+  drop: phys({
+    color: 0xeffaff, roughness: 0.02, metalness: 0.0,
+    transmission: quality === 'high' && !isSoftwareGl ? 0.92 : 0.0,
+    thickness: 0.03, ior: 1.33, clearcoat: 1.0,
+    transparent: true, opacity: quality === 'high' && !isSoftwareGl ? 0.95 : 0.65,
+    name: 'water',
+  }),
+  sweat: phys({
+    color: 0xc2eeff, roughness: 0.05, clearcoat: 1.0,
+    transparent: true, opacity: 0.85, name: 'sweat_drop',
+  }),
+  cookie: phys({ color: 0xc98a4b, roughness: 0.82, name: 'cookie' }),
+  choc: phys({ color: 0x4a2a17, roughness: 0.6, name: 'choc' }),
+};
+
+// =====================================================================
+//  5. MODEL KALČKA 4.0 (Oblika, mehki vrat, oči, kalček, srček, lupina)
+// =====================================================================
+const K = {};
+const root = new THREE.Group(); root.name = 'Kalcek'; scene.add(root);
+const body = new THREE.Group(); body.name = 'body'; root.add(body);
+const upper = new THREE.Group(); upper.name = 'upper'; upper.position.y = 0.85; root.add(upper);
+const head = new THREE.Group(); head.name = 'head'; head.position.y = 0.36; upper.add(head);
+K.root = root; K.body = body; K.upper = upper; K.head = head;
+
+// Rahlo širša lička in polnejši spodnji del glave kot na referenci
+const HR = { x: 0.432, y: 0.368, z: 0.376 };
+const hProf = yn => {
+  const e = Math.sqrt(Math.max(1e-4, 1 - yn * yn));
+  return yn < 0 ? Math.pow(Math.max(0, 1 - Math.abs(yn) ** 2.65), 0.38) : e;
+};
+
+const L = (a, b, k) => a + (b - a) * k;
+
+// --- Glava (mehak prehod barve proti kalčku + nežen AO pod brado + dinamična rdečica) ---
+{
+  const g = new THREE.SphereGeometry(1, seg(112), seg(84));
+  const p = g.attributes.position, col = [], bw = [];
+  const cS = new THREE.Color(SKIN), cT = new THREE.Color(0xeadb9e), cAO = new THREE.Color(0xd99e80), c = new THREE.Color();
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const e = Math.sqrt(Math.max(1e-4, 1 - y * y));
+    const k = Math.min(3, hProf(y) / e);
+    let X = x * k * HR.x, Y = y * HR.y, Z = z * k * HR.z;
+    // droben mehak otroški nosek na sredini obraza (viden lepo iz 3/4 in profila)
+    if (z > 0.45) {
+      const nd = Math.hypot(X / 0.042, (Y + 0.088) / 0.032);
+      if (nd < 1) Z += Math.pow(1 - nd * nd, 2) * 0.014;
+    }
+    p.setXYZ(i, X, Y, Z);
+    c.copy(cS)
+      .lerp(cT, THREE.MathUtils.smoothstep(y, 0.50, 1.0) * 0.68)
+      .lerp(cAO, THREE.MathUtils.smoothstep(-y, 0.68, 1.0) * 0.24);
+    col.push(c.r, c.g, c.b);
+    // Mehka Gaussian-like rdečica na ličkih
+    const d = Math.hypot((Math.abs(X) - 0.292) / 0.132, (Y + 0.145) / 0.095);
+    bw.push(Z > 0.04 ? Math.pow(Math.max(0, 1 - d), 2.0) : 0);
+  }
+  const attr = new THREE.Float32BufferAttribute(col, 3);
+  g.setAttribute('color', attr);
+  g.computeVertexNormals();
+  head.add(new THREE.Mesh(g, M.skinHead));
+
+  const base = Float32Array.from(col);
+  const ids = bw.map((w, i) => (w > 0.002 ? i : -1)).filter(i => i >= 0);
+  const bc = new THREE.Color(0xf17b76);
+  let last = -1;
+  K.setBlush = v => {
+    if (Math.abs(v - last) < 0.008) return;
+    last = v;
+    for (const i of ids) {
+      const w = Math.min(0.88, bw[i] * v);
+      attr.setXYZ(i, L(base[i * 3], bc.r, w), L(base[i * 3 + 1], bc.g, w), L(base[i * 3 + 2], bc.b, w));
+    }
+    attr.needsUpdate = true;
+  };
+}
+
+function surfZ(x, y) {
+  const yn = THREE.MathUtils.clamp(y / HR.y, -0.999, 0.999), h = hProf(yn);
+  const u = x / (HR.x * h);
+  return HR.z * h * Math.sqrt(Math.max(0, 1 - u * u));
+}
+function surf(x, y) {
+  const z = surfZ(x, y), e = 0.002;
+  const dx = (surfZ(x + e, y) - surfZ(x - e, y)) / (2 * e);
+  const dy = (surfZ(x, y + e) - surfZ(x, y - e)) / (2 * e);
+  return { pos: new THREE.Vector3(x, y, z), n: new THREE.Vector3(-dx, -dy, 1).normalize() };
+}
+function placeOn(o, x, y, out = 0) {
+  const { pos, n } = surf(x, y);
+  o.position.copy(pos).addScaledVector(n, out);
+  o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
+  return o;
+}
+
+// --- Decal pegic na čelu (prilagojen ukrivljenosti čela) ---
+{
+  const fg = new THREE.PlaneGeometry(0.48, 0.22, 24, 12);
+  const fp = fg.attributes.position;
+  for (let i = 0; i < fp.count; i++) {
+    const x = fp.getX(i), y = fp.getY(i) + 0.21;
+    const { pos, n } = surf(x, y);
+    fp.setXYZ(i, pos.x + n.x * 0.0025, pos.y + n.y * 0.0025, pos.z + n.z * 0.0025);
+  }
+  fg.computeVertexNormals();
+  head.add(new THREE.Mesh(fg, M.freckleDecal));
+}
+
+// --- Oči z bogato šarenico, tanko beločnico in vrtečimi vekami ---
+K.eyes = [];
+for (const s of [-1, 1]) {
+  const eye = new THREE.Group();
+  placeOn(eye, s * 0.196, -0.056, -0.028);
+  head.add(eye);
+
+  // Tanka beločnica vidna le ob zunanjem robu
+  const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.102, seg(40), seg(28)), M.white);
+  sclera.scale.set(1.0, 1.0, 0.54);
+  sclera.position.set(s * 0.003, 0, -0.002);
+  eye.add(sclera);
+
+  const look = new THREE.Group();
+  look.position.set(-s * 0.006, 0, 0);
+  eye.add(look);
+
+  // Sijoča 3D šarenica z UV spredaj (phiStart = -PI/2)
+  const irisGeo = new THREE.SphereGeometry(0.095, seg(40), seg(28), -Math.PI / 2, Math.PI * 2);
+  const iris = new THREE.Mesh(irisGeo, M.iris);
+  iris.scale.set(1.0, 1.0, 0.54);
+  iris.position.z = 0.011;
+  look.add(iris);
+
+  // Velik mehak zgornji odsev + majhen sekundarni odsev spodaj
+  const h1 = new THREE.Mesh(new THREE.SphereGeometry(0.022, 18, 12), M.hl);
+  h1.scale.set(1.18, 1.05, 0.35);
+  h1.position.set(0.019, 0.036, 0.062);
+  look.add(h1);
+
+  const h2 = new THREE.Mesh(new THREE.SphereGeometry(0.0095, 14, 10), M.hl);
+  h2.scale.z = 0.35;
+  h2.position.set(-0.029, -0.031, 0.056);
+  look.add(h2);
+
+  // Vrteča 3D veka (ohranjeno in izboljšano za mežikanje ter čustva!)
+  const lidTilt = new THREE.Group();
+  eye.add(lidTilt);
+  const lid = new THREE.Mesh(
+    new THREE.SphereGeometry(0.108, seg(40), seg(22), 0, Math.PI * 2, 0, Math.PI / 2),
+    M.skin,
+  );
+  lid.scale.set(1.02, 1.02, 0.62);
+  lidTilt.add(lid);
+
+  K.eyes.push({ s, eye, look, lid, lidTilt });
+}
+
+// --- Kapljica potu za stanje "bolan" (sick) ---
+const sweatDrop = new THREE.Group();
+{
+  const g = new THREE.SphereGeometry(0.022, 18, 14);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i);
+    if (y > 0) {
+      const k = 1 - (y / 0.022) * 0.58;
+      p.setXYZ(i, p.getX(i) * k, y * 1.65, p.getZ(i) * k);
+    }
+  }
+  g.computeVertexNormals();
+  sweatDrop.add(new THREE.Mesh(g, M.sweat));
+}
+placeOn(sweatDrop, 0.31, 0.14, 0.02);
+sweatDrop.visible = false;
+head.add(sweatDrop);
+K.sweatDrop = sweatDrop;
+
+// --- Usta (več 3D različic) ---
+const mouthAnchor = new THREE.Group();
+placeOn(mouthAnchor, 0, -0.158, 0.008);
+head.add(mouthAnchor);
+K.mouth = {};
+{
+  const w = 0.086, h = 0.078, sh = new THREE.Shape();
+  sh.moveTo(-w, 0); sh.lineTo(w, 0);
+  sh.bezierCurveTo(w, -h * 0.76, w * 0.45, -h, 0, -h);
+  sh.bezierCurveTo(-w * 0.45, -h, -w, -h * 0.76, -w, 0);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.02, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 4, curveSegments: 28 });
+  g.translate(0, 0, -0.02);
+  const open = new THREE.Group();
+  open.add(new THREE.Mesh(g, M.mouth));
+  const t = new THREE.Mesh(new THREE.SphereGeometry(0.048, 28, 18), M.tongue);
+  t.scale.set(1.12, 0.5, 0.32); t.position.set(0, -0.058, 0.012);
+  open.add(t);
+  K.mouth.open = open;
+
+  const arc = (a, b, c, r) => new THREE.Mesh(
+    new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(...a), new THREE.Vector3(...b), new THREE.Vector3(...c)), 22, r, 10),
+    M.mouth,
+  );
+  K.mouth.smile = arc([-0.06, -0.02, 0], [0, -0.08, 0.014], [0.06, -0.02, 0], 0.011);
+  K.mouth.frown = arc([-0.052, -0.065, 0], [0, -0.018, 0.015], [0.052, -0.065, 0], 0.011);
+  K.mouth.flat = arc([-0.032, -0.042, 0.004], [0, -0.046, 0.01], [0.032, -0.042, 0.004], 0.0085);
+  // Valovita usta za bolan / jezen izraz
+  const waveCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.052, -0.05, 0),
+    new THREE.Vector3(-0.024, -0.034, 0.012),
+    new THREE.Vector3(0.0, -0.052, 0.014),
+    new THREE.Vector3(0.024, -0.034, 0.012),
+    new THREE.Vector3(0.052, -0.05, 0),
+  ]);
+  K.mouth.wavy = new THREE.Mesh(new THREE.TubeGeometry(waveCurve, 28, 0.009, 10), M.mouth);
+
+  const o = new THREE.Group();
+  const om = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), M.mouth); om.scale.set(0.034, 0.044, 0.012); o.add(om);
+  const ot = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), M.tongue); ot.scale.set(0.02, 0.014, 0.008); ot.position.set(0, -0.022, 0.006); o.add(ot);
+  o.position.y = -0.04; K.mouth.o = o;
+
+  for (const k in K.mouth) { K.mouth[k].visible = false; mouthAnchor.add(K.mouth[k]); }
+  K.mouthAnchor = mouthAnchor;
+}
+
+// --- Kalček: listi s pravo debelino, sredinskim žlebom, prosojnim sijem in kapljicami ---
+const sprout = new THREE.Group(); sprout.name = 'sprout'; sprout.position.y = HR.y - 0.028; head.add(sprout); K.sprout = sprout;
+{
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, -0.032, 0),
+    new THREE.Vector3(0.003, 0.028, 0),
+    new THREE.Vector3(-0.002, 0.072, 0.003),
+    new THREE.Vector3(0, 0.104, 0),
+  ]);
+  const stemG = new THREE.TubeGeometry(curve, 28, 0.026, 16);
+  const sp = stemG.attributes.position;
+  for (let i = 0; i < sp.count; i++) {
+    const t0 = THREE.MathUtils.clamp((sp.getY(i) + 0.032) / 0.136, 0, 1);
+    const k = 1.25 - 0.55 * t0; // razširjen pri korenu, zožen pri listih
+    const cx = curve.getPoint(t0);
+    sp.setX(i, cx.x + (sp.getX(i) - cx.x) * k);
+    sp.setZ(i, cx.z + (sp.getZ(i) - cx.z) * k);
+  }
+  stemG.computeVertexNormals();
+  sprout.add(new THREE.Mesh(stemG, M.stem));
+
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.017, 16, 12), M.stem); cap.position.y = 0.104; sprout.add(cap);
+  const base = new THREE.Mesh(new THREE.SphereGeometry(0.056, 24, 12), M.stem);
+  base.scale.set(1.05, 0.34, 1.05); base.position.y = -0.006; sprout.add(base);
+
+  const L_LEN = 0.38;
+  const leafGeo = () => {
+    const W = 0.108, s = new THREE.Shape();
+    s.moveTo(0, 0);
+    s.bezierCurveTo(L_LEN * 0.22, W * 1.18, L_LEN * 0.72, W * 1.02, L_LEN, 0.008);
+    s.bezierCurveTo(L_LEN * 0.72, -W * 0.96, L_LEN * 0.22, -W * 1.08, 0, 0);
+    const g = new THREE.ExtrudeGeometry(s, {
+      depth: 0.008, bevelEnabled: true, bevelThickness: 0.005, bevelSize: 0.004,
+      bevelSegments: 3, curveSegments: seg(44),
+    });
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), u = x / L_LEN;
+      // Sredinski žleb (midrib groove) + nežen zunanji zavoj konice
+      const midribGroove = -0.012 * Math.exp(-(y * y) / 0.00055) * Math.sin(u * Math.PI);
+      const cup = 1.85 * y * y;
+      const tipCurl = -0.145 * Math.pow(u, 2.2);
+      p.setZ(i, p.getZ(i) + cup + midribGroove + tipCurl);
+    }
+    g.computeVertexNormals();
+    return g;
+  };
+
+  K.leaves = [];
+  for (const s of [-1, 1]) {
+    const tilt = new THREE.Group(); tilt.position.y = 0.094; tilt.rotation.x = -0.22; sprout.add(tilt);
+    const pivot = new THREE.Group(); tilt.add(pivot);
+    const leaf = new THREE.Mesh(leafGeo(), M.leaf); pivot.add(leaf);
+    const vein = new THREE.Mesh(new THREE.CylinderGeometry(0.0022, 0.0045, L_LEN * 0.84, 6), M.vein);
+    vein.rotation.z = Math.PI / 2; vein.position.set(L_LEN * 0.42, 0, 0.005); leaf.add(vein);
+    for (const [vx, sgn] of [[0.11, 1], [0.11, -1], [0.19, 1], [0.19, -1], [0.27, 1], [0.27, -1]]) {
+      const v = new THREE.Mesh(new THREE.CylinderGeometry(0.0014, 0.0024, 0.056, 5), M.vein);
+      v.rotation.z = Math.PI / 2 - sgn * 0.72;
+      v.position.set(vx + 0.02, sgn * 0.022, 0.008);
+      leaf.add(v);
+    }
+    // Kapljica rose z refrakcijo
+    const d = new THREE.Mesh(new THREE.SphereGeometry(0.0185, 20, 14), M.drop);
+    d.scale.set(1.05, 0.82, 0.95);
+    d.position.set(0.21, s * 0.022, 0.022);
+    leaf.add(d);
+    if (s > 0) {
+      const d2 = new THREE.Mesh(new THREE.SphereGeometry(0.011, 16, 12), M.drop);
+      d2.scale.set(1.0, 0.8, 0.9);
+      d2.position.set(0.11, -0.024, 0.02);
+      leaf.add(d2);
+    }
+    K.leaves.push({ s, pivot });
+  }
+}
+
+// --- Telo: polnejši trebušček + gladek, neprekinjen prehod vratu v glavo (brez šiva!) ---
+{
+  const P = [
+    [0.0, 0.27],
+    [0.21, 0.285],
+    [0.305, 0.365],
+    [0.335, 0.475],  // polnejši otroški trebušček
+    [0.332, 0.585],
+    [0.308, 0.695],
+    [0.268, 0.785],
+    [0.218, 0.855],  // mehak prehod ramen v vrat
+    [0.192, 0.915],  // širok mehak ovratnik, ki se zlije z glavo
+    [0.165, 0.965],
+    [0.0, 0.985],
+  ];
+  const pts = new THREE.SplineCurve(P.map(([r, y]) => new THREE.Vector2(r, y)))
+    .getPoints(72)
+    .map(v => new THREE.Vector2(Math.max(0, v.x), v.y));
+  const g = new THREE.LatheGeometry(pts, seg(88));
+  g.scale(1.0, 1.0, 0.88);
+  body.add(new THREE.Mesh(g, M.skin));
+
+  // Ljubek droben okrogel repek na hrbtu (kot na 360° predlogi!)
+  const tail = new THREE.Mesh(new THREE.SphereGeometry(0.055, 22, 16), M.skin);
+  tail.scale.set(0.95, 0.92, 1.12);
+  tail.position.set(0, 0.39, -0.32);
+  body.add(tail);
+}
+
+// --- Žareči zlati srček (SAMO ta del uporablja BLOOM_LAYER = 1!) ---
+const heart = new THREE.Group(); heart.position.set(0, 0.645, 0.278); body.add(heart); K.heart = heart;
+{
+  const s = new THREE.Shape(), k = 0.198;
+  s.moveTo(0, -0.5 * k);
+  s.bezierCurveTo(-0.15 * k, -0.35 * k, -0.62 * k, -0.05 * k, -0.6 * k, 0.25 * k);
+  s.bezierCurveTo(-0.58 * k, 0.55 * k, -0.15 * k, 0.62 * k, 0, 0.3 * k);
+  s.bezierCurveTo(0.15 * k, 0.62 * k, 0.58 * k, 0.55 * k, 0.6 * k, 0.25 * k);
+  s.bezierCurveTo(0.62 * k, -0.05 * k, 0.15 * k, -0.35 * k, 0, -0.5 * k);
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.004, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 10, curveSegments: 44 });
+  const m = new THREE.Mesh(g, M.heart);
+  m.rotation.x = -0.1; m.position.z = -0.008;
+  m.layers.enable(BLOOM_LAYER); // Selektivni bloom samo na srčku!
+  heart.add(m);
+  K.heartMesh = m;
+
+  // Nežen topli halo (viden tudi v Low kakovosti brez Bloom passa)
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: heartHaloTex, transparent: true, opacity: 0.45,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  }));
+  halo.scale.set(0.42, 0.42, 1);
+  halo.position.z = 0.025;
+  heart.add(halo);
+  K.heartHalo = halo;
+
+  const glow = new THREE.PointLight(0xffb438, 0.35, 0.95);
+  glow.position.z = 0.11;
+  heart.add(glow);
+  K.heartLight = glow;
+}
+
+// --- Roke: krajše, debelejše, z zaobljenimi rokavičkami in palcem ---
+K.arms = [];
+for (const s of [-1, 1]) {
+  const arm = new THREE.Group();
+  arm.position.set(s * 0.252, 0.80, 0);
+  arm.rotation.order = 'ZXY';
+  body.add(arm);
+
+  const g = new THREE.CapsuleGeometry(0.088, 0.175, 16, seg(28));
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const f = 1 + 0.16 * (p.getY(i) / 0.17);
+    p.setX(i, p.getX(i) * f);
+    p.setZ(i, p.getZ(i) * f * 0.94);
+  }
+  g.computeVertexNormals();
+  g.translate(0, -0.115, 0);
+  arm.add(new THREE.Mesh(g, M.skin));
+
+  const hand = new THREE.Mesh(new THREE.SphereGeometry(0.074, seg(28), seg(20)), M.skin);
+  hand.scale.set(0.96, 1.08, 0.78);
+  hand.position.set(0, -0.275, 0.006);
+  arm.add(hand);
+
+  const th = new THREE.Mesh(new THREE.SphereGeometry(0.032, 14, 10), M.skin);
+  th.scale.set(1.0, 1.25, 0.95);
+  th.position.set(-s * 0.056, -0.252, 0.032);
+  arm.add(th);
+
+  K.arms.push({ s, arm });
+}
+
+// --- Noge: čokate, kratke, z mehkimi stopali in 4 prstki ---
+K.legs = [];
+for (const s of [-1, 1]) {
+  const leg = new THREE.Group();
+  leg.position.set(s * 0.168, 0.345, 0);
+  body.add(leg);
+
+  const l = new THREE.Mesh(new THREE.CapsuleGeometry(0.104, 0.135, 12, seg(24)), M.skin);
+  l.position.y = -0.135;
+  leg.add(l);
+
+  const foot = new THREE.Mesh(new THREE.SphereGeometry(0.118, seg(28), seg(18)), M.skin);
+  foot.scale.set(1.0, 0.46, 1.22);
+  foot.position.set(0, -0.295, 0.034);
+  leg.add(foot);
+
+  for (let t0 = 0; t0 < 4; t0++) {
+    const toe = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 10), M.skin);
+    toe.position.set((t0 - 1.5) * 0.044, -0.308, 0.148 - Math.abs(t0 - 1.5) * 0.015);
+    leg.add(toe);
+  }
+  K.legs.push({ s, leg });
+}
+
+// --- Jajčna lupina: debelejša stena, notranja plast, nepravilen ročno razpokan rob in okruški ---
+{
+  const segs = seg(160), rings = 24, yB = 0.21;
+  // Ročno izdelan, nepravilno nazobčan rob lupine
+  const topY = a => {
+    const p1 = Math.abs(((a / (Math.PI * 2)) * 9 + 0.15) % 1 - 0.5) * 2;
+    const irregular = 0.022 * Math.sin(a * 3 + 0.7) + 0.014 * Math.cos(a * 5 - 0.4) + 0.01 * Math.sin(a * 17);
+    const chipNotch = Math.exp(-Math.pow(Math.atan2(Math.sin(a - 0.65), Math.cos(a - 0.65)), 2) / 0.012) * -0.032;
+    return 0.505 + 0.088 * p1 + irregular + chipNotch;
+  };
+  const rad = y => {
+    const tt = THREE.MathUtils.clamp((y - yB) / 0.37, 0, 1);
+    return 0.374 * Math.sqrt(Math.max(0.06, 1 - (1 - tt) ** 2 * 0.90));
+  };
+  const bump = (a, y) => 1 + 0.011 * Math.sin(a * 5 + y * 18) * Math.sin(a * 3 - y * 24);
+
+  const build = (sc) => {
+    const pos = [], uv = [], idx = [];
+    for (let j = 0; j <= rings; j++) {
+      for (let i = 0; i <= segs; i++) {
+        const u = i / segs, v = j / rings;
+        const a = u * Math.PI * 2;
+        const y = yB + (topY(a) - yB) * v;
+        const r = rad(y) * sc * bump(a, y);
+        pos.push(Math.sin(a) * r, y, Math.cos(a) * r * 0.88);
+        uv.push(u * 2, v);
+      }
+    }
+    for (let j = 0; j < rings; j++) {
+      for (let i = 0; i < segs; i++) {
+        const a = j * (segs + 1) + i, b = a + segs + 1;
+        idx.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+    }
+    const c = pos.length / 3;
+    pos.push(0, yB - 0.024 * sc, 0); uv.push(0.5, 0);
+    for (let i = 0; i < segs; i++) idx.push(c, i + 1, i);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  };
+
+  const innerSc = 0.915; // debelejša lupina!
+  body.add(new THREE.Mesh(build(1.0), M.shell));
+  body.add(new THREE.Mesh(build(innerSc), M.shellIn));
+
+  // Debel zgornji rob lupine
+  {
+    const pos = [], uv = [], idx = [];
+    for (let i = 0; i <= segs; i++) {
+      const u = i / segs, a = u * Math.PI * 2, y = topY(a);
+      for (let k0 = 0; k0 < 2; k0++) {
+        const sc = k0 === 0 ? 1.0 : innerSc;
+        const r = rad(y) * sc * bump(a, y);
+        pos.push(Math.sin(a) * r, y, Math.cos(a) * r * 0.88);
+        uv.push(u * 3, k0);
+      }
+    }
+    for (let i = 0; i < segs; i++) {
+      const a = i * 2;
+      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    body.add(new THREE.Mesh(g, M.shell));
+  }
+
+  // Ročno razpokane črte na lupini
+  const crackLines = [
+    [[-0.31, 0.53], [-0.23, 0.41], [-0.28, 0.29]],
+    [[-0.23, 0.41], [-0.10, 0.37], [0.01, 0.48]],
+    [[0.01, 0.48], [0.11, 0.36], [0.23, 0.40], [0.31, 0.51]],
+    [[0.11, 0.36], [0.08, 0.27]],
+    [[0.23, 0.40], [0.26, 0.29]],
+    [[-0.10, 0.37], [-0.14, 0.27]],
+    [[-0.14, 0.27], [0.08, 0.27]],
+  ];
+  for (const line of crackLines) {
+    const v3 = line.map(([x, y]) => {
+      const r = rad(y);
+      return new THREE.Vector3(x, y, Math.sqrt(Math.max(0, r * r - x * x)) * 0.88 + 0.0045);
+    });
+    body.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(v3, false, 'catmullrom', 0.1), 22, 0.0052, 6), M.crack));
+  }
+
+  // Drobni okruški lupine ob zarezah
+  const chipGeo = new THREE.TetrahedronGeometry(0.024, 0);
+  for (const [ca, cy, cs] of [[0.64, 0.535, 1.0], [-1.1, 0.525, 0.85], [2.2, 0.515, 0.78]]) {
+    const r = rad(cy) * 0.99;
+    const chip = new THREE.Mesh(chipGeo, M.shell);
+    chip.position.set(Math.sin(ca) * r, cy, Math.cos(ca) * r * 0.88);
+    chip.scale.set(cs * 1.1, cs * 0.55, cs * 0.45);
+    chip.rotation.set(0.4, ca, 0.5);
+    body.add(chip);
+  }
+}
+
+root.traverse(o => {
+  if (o.isMesh) {
+    o.castShadow = !o.material.transparent && o !== K.heartMesh;
+    o.receiveShadow = true;
+  }
+});
+
+// Piškotek za hranjenje
+const cookie = new THREE.Group(); scene.add(cookie); cookie.visible = false;
+{
+  const c = new THREE.Mesh(new THREE.CylinderGeometry(0.092, 0.092, 0.032, 28), M.cookie);
+  c.rotation.x = Math.PI / 2; cookie.add(c);
+  for (let i = 0; i < 7; i++) {
+    const d = new THREE.Mesh(new THREE.SphereGeometry(0.0125, 8, 6), M.choc);
+    const a = i * 2.4, r = 0.02 + (i % 3) * 0.022;
+    d.position.set(Math.cos(a) * r, Math.sin(a) * r, 0.017);
+    cookie.add(d);
+  }
+}
+
+// =====================================================================
+//  6. DELCI (srčki, Zzz, zvezdice, drobtinice, mehurčki kopeli, konfeti, para)
+// =====================================================================
+function makeTex(draw) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  draw(c.getContext('2d'));
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const TEX = {
+  heart: makeTex(x => { x.fillStyle = '#ff6f8f'; x.beginPath(); x.moveTo(64, 108); x.bezierCurveTo(10, 70, 14, 22, 44, 22); x.bezierCurveTo(56, 22, 62, 32, 64, 40); x.bezierCurveTo(66, 32, 72, 22, 84, 22); x.bezierCurveTo(114, 22, 118, 70, 64, 108); x.fill(); }),
+  z: makeTex(x => { x.fillStyle = '#7d8fd8'; x.font = '800 96px Nunito, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('Z', 64, 68); }),
+  star: makeTex(x => { x.fillStyle = '#ffd23f'; x.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 22 : 54, a = -Math.PI / 2 + i * Math.PI / 5; x.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); } x.fill(); }),
+  crumb: makeTex(x => { x.fillStyle = '#c98a4b'; x.beginPath(); x.arc(64, 64, 40, 0, 7); x.fill(); }),
+  q: makeTex(x => { x.fillStyle = '#ff9d2e'; x.font = '800 100px Nunito, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('!', 64, 68); }),
+  steam: makeTex(x => { const g = x.createRadialGradient(64, 64, 6, 64, 64, 54); g.addColorStop(0, 'rgba(255,140,110,0.85)'); g.addColorStop(0.55, 'rgba(255,220,210,0.55)'); g.addColorStop(1, 'rgba(255,220,210,0)'); x.fillStyle = g; x.beginPath(); x.arc(64, 64, 54, 0, Math.PI * 2); x.fill(); }),
+  bubble: makeTex(x => {
+    const g = x.createRadialGradient(48, 44, 6, 64, 64, 56);
+    g.addColorStop(0.0, 'rgba(255,255,255,0.92)');
+    g.addColorStop(0.28, 'rgba(205,244,255,0.22)');
+    g.addColorStop(0.75, 'rgba(255,205,248,0.26)');
+    g.addColorStop(0.92, 'rgba(170,238,255,0.78)');
+    g.addColorStop(1.0, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.beginPath(); x.arc(64, 64, 56, 0, Math.PI * 2); x.fill();
+    x.fillStyle = 'rgba(255,255,255,0.95)'; x.beginPath(); x.ellipse(44, 42, 13, 8, -0.5, 0, Math.PI * 2); x.fill();
+  }),
+  confetti: makeTex(x => { x.fillStyle = '#ffffff'; x.fillRect(24, 38, 80, 52); }),
+};
+
+const CONFETTI_COLORS = [0xff6b8b, 0xffd166, 0x72c946, 0x56c5e6, 0xb585ff, 0xff9f43];
+const parts = [];
+function emit(type, pos, n = 1, o = {}) {
+  for (let i = 0; i < n; i++) {
+    const mat = new THREE.SpriteMaterial({
+      map: TEX[type],
+      transparent: true,
+      depthWrite: false,
+      color: o.color ?? (type === 'confetti' ? CONFETTI_COLORS[i % CONFETTI_COLORS.length] : 0xffffff),
+    });
+    const sp = new THREE.Sprite(mat);
+    if (o.bloom) sp.layers.enable(BLOOM_LAYER);
+    sp.position.set(
+      pos.x + (Math.random() - 0.5) * (o.spread ?? 0.35),
+      pos.y + (Math.random() - 0.5) * 0.14,
+      pos.z + (Math.random() - 0.5) * (o.spread ?? 0.25),
+    );
+    const s = (o.size ?? 0.14) * (0.85 + Math.random() * 0.35);
+    sp.scale.setScalar(s);
+    scene.add(sp);
+    parts.push({
+      sp, life: 0, max: o.life ?? 1.8,
+      vel: new THREE.Vector3(
+        (Math.random() - 0.5) * (o.vx ?? 0.22),
+        (o.up ?? 0.35) * (0.75 + Math.random() * 0.5),
+        (Math.random() - 0.5) * (o.vx ?? 0.22),
+      ),
+      s, grav: o.grav ?? 0, wob: Math.random() * 6,
+      spin: type === 'confetti' ? (Math.random() - 0.5) * 8 : 0,
+    });
+  }
+}
+function updateParts(dt) {
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i];
+    p.life += dt;
+    const k = p.life / p.max;
+    p.vel.y -= p.grav * dt;
+    p.sp.position.addScaledVector(p.vel, dt);
+    p.sp.position.x += Math.sin(p.life * 4.5 + p.wob) * 0.0028;
+    if (p.spin) p.sp.material.rotation += p.spin * dt;
+    p.sp.material.opacity = Math.min(1, (1 - k) * 2.4);
+    p.sp.scale.setScalar(p.s * (0.62 + Math.min(1, k * 4) * 0.38));
+    if (k >= 1) {
+      scene.remove(p.sp);
+      p.sp.material.dispose();
+      parts.splice(i, 1);
+    }
+  }
+}
+
+// =====================================================================
+//  7. 11 ČUSTEV + AKCIJE + IDLE FIDGETS + VZMETNA FIZIKA KALČKA
+// =====================================================================
+const EMO = {
+  idle:      { label: 'Mirno 🙂',      mouth: 'open',  lid: 0.00, lidTilt: 0.00, eyeScale: 1.00, headX: 0.00,  headZ: 0.00, leaf: 0.00,  heart: 1.0, blush: 0.52, armUp: 0.00,  breath: 1.0, speed: 1.0,  sick: 0, curl: 0 },
+  happy:     { label: 'Vesel 😄',      mouth: 'open',  lid: 0.14, lidTilt: 0.00, eyeScale: 1.04, headX: -0.06, headZ: 0.00, leaf: 0.18,  heart: 1.6, blush: 0.82, armUp: 0.88,  breath: 1.4, speed: 1.55, sick: 0, curl: 0 },
+  sad:       { label: 'Žalosten 😢',   mouth: 'frown', lid: 0.42, lidTilt: 0.36, eyeScale: 1.00, headX: 0.22,  headZ: 0.06, leaf: -0.90, heart: 0.2, blush: 0.20, armUp: -0.10, breath: 0.6, speed: 0.60, sick: 0, curl: 0 },
+  sleepy:    { label: 'Zaspan 😪',     mouth: 'flat',  lid: 0.72, lidTilt: 0.08, eyeScale: 0.98, headX: 0.12,  headZ: 0.10, leaf: -0.45, heart: 0.5, blush: 0.40, armUp: -0.12, breath: 0.55,speed: 0.50, sick: 0, curl: 0.15 },
+  sleeping:  { label: 'Spanje 😴',     mouth: 'flat',  lid: 1.00, lidTilt: 0.00, eyeScale: 1.00, headX: 0.28,  headZ: 0.16, leaf: -0.65, heart: 0.45,blush: 0.48, armUp: -0.35, breath: 0.48,speed: 0.36, sick: 0, curl: 1.0 },
+  hungry:    { label: 'Lačen 🍽️',      mouth: 'o',     lid: 0.24, lidTilt: 0.15, eyeScale: 1.00, headX: 0.06,  headZ: 0.00, leaf: -0.32, heart: 0.6, blush: 0.30, armUp: 0.00,  breath: 1.0, speed: 1.0,  sick: 0, curl: 0 },
+  love:      { label: 'Zaljubljen 🥰', mouth: 'smile', lid: 0.38, lidTilt: -0.1, eyeScale: 1.02, headX: -0.04, headZ: 0.10, leaf: 0.22,  heart: 2.8, blush: 1.35, armUp: 0.28,  breath: 1.1, speed: 0.92, sick: 0, curl: 0 },
+  surprised: { label: 'Presenečen 😲', mouth: 'o',     lid: -0.12,lidTilt: 0.00, eyeScale: 1.16, headX: -0.10, headZ: 0.00, leaf: 0.36,  heart: 1.4, blush: 0.42, armUp: 0.64,  breath: 1.6, speed: 1.4,  sick: 0, curl: 0 },
+  angry:     { label: 'Jezen 😠',      mouth: 'frown', lid: 0.46, lidTilt: -0.44,eyeScale: 0.96, headX: 0.10,  headZ: -0.04,leaf: 0.32,  heart: 1.15,blush: 1.10, armUp: -0.22, breath: 1.5, speed: 1.5,  sick: 0, curl: 0 },
+  bored:     { label: 'Dolgočasen 😒', mouth: 'flat',  lid: 0.56, lidTilt: 0.04, eyeScale: 0.96, headX: 0.08,  headZ: -0.14,leaf: -0.52, heart: 0.4, blush: 0.25, armUp: -0.16, breath: 0.65,speed: 0.55, sick: 0, curl: 0.12 },
+  sick:      { label: 'Bolan 🤒',      mouth: 'wavy',  lid: 0.54, lidTilt: 0.32, eyeScale: 0.95, headX: 0.16,  headZ: 0.12, leaf: -0.95, heart: 0.22,blush: 0.15, armUp: -0.18, breath: 1.25,speed: 0.72, sick: 1, curl: 0.22 },
+};
+
+const cur = { ...EMO.idle };
+let emotion = 'idle', emoTime = 0;
+let action = null, actT = 0; // 'wave' | 'feed' | 'dance' | 'tickle' | 'jump' | 'bath' | 'celebrate'
+let walkTarget = null, walking = 0, walkPhase = 0, idleTurn = 0;
+let blinkT = 2.2 + Math.random() * 3, blink = 0;
+let lookT = 1.2, saccadeBoost = 10;
+const lookGoal = new THREE.Vector2(), lookCur = new THREE.Vector2();
+
+// Idle fidgets vsakih 4–7 s (oziranje, praskanje po glavi, droben poskok)
+let fidgetTimer = 4.5 + Math.random() * 2.5;
+let fidget = null, fidgetT = 0;
+
+// 2nd-order vzmetna fizika kalčka (organski zamik pri obračanju, hoji in skokih)
+let spZ = 0, spVZ = 0, spX = 0, spVX = 0;
+let prevRootX = 0, prevRootZ = 0, prevRootY = 0, prevYaw = 0;
+
+// Pre-alocirani scratch vektorji (ZERO GC v animacijski zanki!)
+const _tmpV = new THREE.Vector3();
+const _tmpV2 = new THREE.Vector3();
+const _tmpV3 = new THREE.Vector3();
+const _walkDir = new THREE.Vector3();
+const _targetFollow = new THREE.Vector3();
+const _camFwd = new THREE.Vector3();
+const _camRight = new THREE.Vector3();
+const _up = new THREE.Vector3(0, 1, 0);
+
+const worldOf = (o, out = _tmpV) => o.getWorldPosition(out);
+
+function setEmotion(e) {
+  if (!EMO[e]) return;
+  emotion = e; emoTime = 0;
+  fidget = null;
+  document.getElementById('mood').textContent = EMO[e].label;
+  document.querySelectorAll('#ui [data-e]').forEach(b => b.classList.toggle('on', b.dataset.e === e));
+  if (e === 'surprised') {
+    startAction('jump');
+    worldOf(head, _tmpV).add(_tmpV2.set(0.35, 0.45, 0));
+    emit('q', _tmpV, 1, { size: 0.22, up: 0.2, life: 1.2, spread: 0 });
+  }
+  if (e === 'happy') {
+    worldOf(head, _tmpV).add(_tmpV2.set(0, 0.4, 0));
+    emit('star', _tmpV, 5, { spread: 0.9, up: 0.5, bloom: true });
+  }
+  if (e === 'angry') {
+    worldOf(head, _tmpV).add(_tmpV2.set(0.28, 0.32, 0));
+    emit('steam', _tmpV, 3, { size: 0.16, up: 0.42, life: 1.1, spread: 0.25 });
+  }
+  if (e === 'sleeping') walkTarget = null;
+}
+
+function startAction(a) {
+  action = a; actT = 0; fidget = null;
+  if (a !== 'feed') cookie.visible = false;
+  if (emotion === 'sleeping' && a !== 'sleep') setEmotion('idle');
+  if (a === 'celebrate') {
+    worldOf(head, _tmpV).add(_tmpV2.set(0, 0.45, 0));
+    emit('confetti', _tmpV, 26, { size: 0.085, up: 1.35, vx: 1.1, grav: 2.3, life: 2.4, spread: 0.4 });
+    emit('star', _tmpV, 7, { size: 0.14, up: 0.85, vx: 0.7, life: 1.6, spread: 0.5, bloom: true });
+  }
+}
+
+function walkTo(x, z) {
+  const len = Math.hypot(x, z);
+  const clamped = len > 2.72 ? 2.72 / len : 1;
+  walkTarget = new THREE.Vector3(x * clamped, 0, z * clamped);
+  if (emotion === 'sleepy' || emotion === 'sleeping') setEmotion('idle');
+}
+
+function feed() {
+  startAction('feed');
+  cookie.visible = true;
+  cookie.scale.setScalar(1);
+}
+
+function setQuality(mode) {
+  quality = mode === 'low' ? 'low' : 'high';
+  const high = quality === 'high' && !isSoftwareGl;
+  renderer.setPixelRatio(high ? Math.min(devicePixelRatio, 2) : 1);
+  renderer.setSize(innerWidth, innerHeight);
+  bloomComposer.setSize(Math.max(1, innerWidth / 2), Math.max(1, innerHeight / 2));
+  finalComposer.setSize(innerWidth, innerHeight);
+  key.castShadow = !isSoftwareGl;
+  if (!isSoftwareGl) {
+    const s = high ? 2048 : 512;
+    if (key.shadow.mapSize.x !== s) {
+      key.shadow.mapSize.set(s, s);
+      key.shadow.map?.dispose();
+      key.shadow.map = null;
+    }
+  }
+  M.drop.transmission = high ? 0.92 : 0.0;
+  M.drop.opacity = high ? 0.95 : 0.65;
+  M.drop.needsUpdate = true;
+  document.getElementById('qBtn').textContent = quality === 'high' ? 'Kakovost: Visoka' : 'Kakovost: Nizka';
+}
+
+// =====================================================================
+//  8. INTERAKCIJA (klik, WASD/puščice, Preslednica, H, GLB izvoz)
+// =====================================================================
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+let downAt = null;
+renderer.domElement.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 7) return;
+  ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  if (ray.intersectObject(root, true).length) {
+    startAction('tickle');
+    worldOf(head, _tmpV).add(_tmpV2.set(0, 0.36, 0));
+    emit('heart', _tmpV, 3, { spread: 0.65 });
+    return;
+  }
+  const hit = ray.intersectObject(ground)[0];
+  if (hit) {
+    walkTo(hit.point.x, hit.point.z);
+    walkRing.position.set(hit.point.x, 0.006, hit.point.z);
+    walkRing.scale.setScalar(0.5);
+    walkRing.visible = true;
+    walkRing.material.opacity = 0.85;
+    walkRingAge = 0;
+  }
+});
+
+const keysDown = new Set();
+addEventListener('keydown', e => {
+  if (e.key.toLowerCase() === 'h') {
+    document.getElementById('dock-wrap').classList.toggle('collapsed');
+    const col = document.getElementById('dock-wrap').classList.contains('collapsed');
+    document.getElementById('toggle-dock').textContent = col ? '▴ Prikaži meni (H)' : '▾ Skrij meni (H)';
+    return;
+  }
+  if (e.code === 'Space' && !e.repeat) {
+    e.preventDefault();
+    startAction('jump');
+    return;
+  }
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) {
+    keysDown.add(e.code);
+  }
+});
+addEventListener('keyup', e => keysDown.delete(e.code));
+addEventListener('blur', () => keysDown.clear());
+
+document.getElementById('ui').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.e) setEmotion(b.dataset.e);
+  if (b.dataset.a === 'wave') startAction('wave');
+  if (b.dataset.a === 'dance') startAction('dance');
+  if (b.dataset.a === 'feed') feed();
+  if (b.dataset.a === 'bath') startAction('bath');
+  if (b.dataset.a === 'jump') startAction('jump');
+  if (b.dataset.a === 'celebrate') startAction('celebrate');
+});
+
+document.getElementById('qBtn').addEventListener('click', () => {
+  setQuality(quality === 'high' ? 'low' : 'high');
+});
+document.getElementById('toggle-dock').addEventListener('click', () => {
+  const wrap = document.getElementById('dock-wrap');
+  wrap.classList.toggle('collapsed');
+  document.getElementById('toggle-dock').textContent = wrap.classList.contains('collapsed') ? '▴ Prikaži meni (H)' : '▾ Skrij meni (H)';
+});
+document.getElementById('exp').addEventListener('click', () => exportGLB());
+
+async function exportGLB() {
+  const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
+  new GLTFExporter().parse(root, buf => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([buf], { type: 'model/gltf-binary' }));
+    a.download = 'Kalcek_v4.glb';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }, err => console.error(err), { binary: true });
+}
+
+// =====================================================================
+//  9. ANIMACIJSKA ZANKA (Squash & stretch, vzmetni kalček, saccades, fidgets)
+// =====================================================================
+const clock = new THREE.Clock();
+let t = 0, followCam = true;
+
+function update(dt) {
+  t += dt; emoTime += dt;
+  const T = EMO[emotion], k = 1 - Math.exp(-dt * 6.5);
+  for (const keyName in T) {
+    if (typeof T[keyName] === 'number') cur[keyName] = L(cur[keyName], T[keyName], k);
+  }
+
+  // Smooth sick skin tint uniform
+  sssUniforms.uSickMix.value = cur.sick;
+
+  // Walk ripple ring animation
+  if (walkRing.visible) {
+    walkRingAge += dt;
+    const p = Math.min(1, walkRingAge / 0.6);
+    walkRing.scale.setScalar(0.55 + p * 1.45);
+    walkRing.material.opacity = (1 - p) * 0.85;
+    if (p >= 1) walkRing.visible = false;
+  }
+
+  // --- Tipkovniško premikanje (kamera-relativno) ---
+  let fwd = 0, rgt = 0;
+  if (keysDown.has('KeyW') || keysDown.has('ArrowUp')) fwd += 1;
+  if (keysDown.has('KeyS') || keysDown.has('ArrowDown')) fwd -= 1;
+  if (keysDown.has('KeyD') || keysDown.has('ArrowRight')) rgt += 1;
+  if (keysDown.has('KeyA') || keysDown.has('ArrowLeft')) rgt -= 1;
+
+  let walkAmt = 0;
+  if ((fwd !== 0 || rgt !== 0) && emotion !== 'sleeping') {
+    walkTarget = null;
+    camera.getWorldDirection(_camFwd); _camFwd.y = 0;
+    if (_camFwd.lengthSq() > 0.0001) _camFwd.normalize();
+    _camRight.crossVectors(_camFwd, _up).normalize();
+    _walkDir.set(
+      _camFwd.x * fwd + _camRight.x * rgt,
+      0,
+      _camFwd.z * fwd + _camRight.z * rgt,
+    ).normalize();
+    const want = Math.atan2(_walkDir.x, _walkDir.z);
+    let dy = want - root.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    root.rotation.y += dy * Math.min(1, dt * 10);
+    const spd = emotion === 'sad' || emotion === 'sick' ? 0.55 : emotion === 'happy' ? 1.08 : 0.86;
+    root.position.addScaledVector(_walkDir, spd * dt);
+    const rLen = Math.hypot(root.position.x, root.position.z);
+    if (rLen > 2.72) { root.position.x *= 2.72 / rLen; root.position.z *= 2.72 / rLen; }
+    walkAmt = 1;
+    idleTurn = 0;
+  } else if (walkTarget) {
+    _walkDir.copy(walkTarget).sub(root.position); _walkDir.y = 0;
+    const dist = _walkDir.length();
+    if (dist < 0.04) { walkTarget = null; idleTurn = 0; }
+    else {
+      const want = Math.atan2(_walkDir.x, _walkDir.z);
+      let dy = want - root.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+      root.rotation.y += dy * Math.min(1, dt * 8.5);
+      const spd = (emotion === 'sad' || emotion === 'sick' ? 0.48 : emotion === 'happy' ? 0.96 : 0.78) * Math.min(1, dist * 3);
+      if (Math.abs(dy) < 1.25) root.position.addScaledVector(_walkDir.normalize(), spd * dt);
+      walkAmt = 1;
+    }
+  } else {
+    idleTurn += dt;
+    if (idleTurn > 1.25 && !action && emotion !== 'sleeping') {
+      const camYaw = Math.atan2(camera.position.x - root.position.x, camera.position.z - root.position.z);
+      let dy = camYaw - root.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+      root.rotation.y += dy * Math.min(1, dt * 2.4);
+    }
+  }
+  walking = L(walking, walkAmt, 1 - Math.exp(-dt * 9));
+  walkPhase += dt * 9.5 * (emotion === 'sad' || emotion === 'sick' ? 0.7 : 1);
+
+  // --- Avtonomni idle fidgeti vsakih nekaj sekund ---
+  if (emotion === 'idle' && !action && walking < 0.05) {
+    if (!fidget) {
+      fidgetTimer -= dt;
+      if (fidgetTimer <= 0) {
+        const choices = ['look', 'scratch', 'hop'];
+        fidget = choices[Math.floor(Math.random() * choices.length)];
+        fidgetT = 0;
+        fidgetTimer = 4.2 + Math.random() * 3.2;
+      }
+    } else {
+      fidgetT += dt;
+      if ((fidget === 'look' && fidgetT > 2.0) || (fidget === 'scratch' && fidgetT > 1.7) || (fidget === 'hop' && fidgetT > 0.65)) {
+        fidget = null;
+      }
+    }
+  } else {
+    fidget = null;
+  }
+
+  // --- Dihanje, čustvena dinamika in zvit spalni položaj ---
+  const br = Math.sin((t * Math.PI * 2 / 3) * cur.speed);
+  let squashY = 1 + 0.014 * br * cur.breath;
+  let squashXZ = 1 - 0.007 * br * cur.breath;
+  let rootY = 0, bodyRotX = cur.curl * 0.28, bodyRotZ = 0, bodyRotY = 0;
+  let headX = cur.headX, headYRot = 0, headZ = cur.headZ, headY = -cur.curl * 0.055;
+
+  // Curl pose lowers body slightly into cozy tucked ball
+  rootY -= cur.curl * 0.065;
+
+  if (emotion === 'happy') {
+    const h = Math.abs(Math.sin(t * 4.4));
+    rootY += h * 0.075;
+    squashY += h < 0.18 ? -0.055 : 0.032;
+    squashXZ += h < 0.18 ? 0.04 : -0.018;
+    headZ += Math.sin(t * 2.2) * 0.085;
+  }
+  if (emotion === 'love') {
+    bodyRotZ += Math.sin(t * 1.65) * 0.065;
+    headZ = Math.sin(t * 1.65) * 0.12 + 0.04;
+    if (Math.random() < dt * 2.2) {
+      worldOf(head, _tmpV).add(_tmpV2.set(0, 0.36, 0));
+      emit('heart', _tmpV, 1, { spread: 0.7 });
+    }
+  }
+  if (emotion === 'sleepy' || emotion === 'sleeping') {
+    headZ += Math.sin(t * 0.75) * 0.055;
+    if (Math.random() < dt * (emotion === 'sleeping' ? 1.15 : 0.75)) {
+      worldOf(head, _tmpV).add(_tmpV2.set(0.28, 0.34, 0));
+      emit('z', _tmpV, 1, { size: 0.11 + Math.random() * 0.07, up: 0.22, life: 2.6, spread: 0.1 });
+    }
+  }
+  if (emotion === 'hungry') {
+    bodyRotZ += Math.sin(t * 22) * 0.013 * (Math.sin(t * 1.3) > 0.6 ? 1 : 0);
+  }
+  if (emotion === 'sad') headY -= 0.022;
+  if (emotion === 'angry') {
+    bodyRotZ += Math.sin(t * 28) * 0.012;
+    if (Math.random() < dt * 1.3) {
+      worldOf(head, _tmpV).add(_tmpV2.set((Math.random() > 0.5 ? 1 : -1) * 0.26, 0.34, 0));
+      emit('steam', _tmpV, 1, { size: 0.14, up: 0.4, life: 1.0, spread: 0.12 });
+    }
+  }
+  if (emotion === 'bored') {
+    headYRot += Math.sin(t * 0.7) * 0.18;
+  }
+  if (emotion === 'sick') {
+    // Drgetanje + drseča kapljica potu
+    bodyRotZ += Math.sin(t * 32) * 0.016;
+    sweatDrop.visible = true;
+    const sw = (t * 0.65) % 1;
+    placeOn(sweatDrop, 0.305, 0.18 - sw * 0.24, 0.018);
+    sweatDrop.scale.setScalar(sw < 0.15 ? sw / 0.15 : 1 - Math.max(0, (sw - 0.8) / 0.2));
+  } else {
+    sweatDrop.visible = false;
+  }
+
+  // Hoja: racanje + squash pri koraku
+  rootY += walking * Math.abs(Math.sin(walkPhase)) * 0.038;
+  bodyRotZ += walking * Math.sin(walkPhase) * 0.092;
+
+  // Idle fidget animacije
+  let armOverride = [null, null], armXOverride = [null, null], mouthOv = null;
+  if (fidget === 'look') {
+    headYRot += Math.sin((fidgetT / 2.0) * Math.PI * 2) * 0.26;
+    headZ += Math.sin((fidgetT / 2.0) * Math.PI) * 0.09;
+  } else if (fidget === 'scratch') {
+    const env = Math.sin(Math.min(1, fidgetT / 1.7) * Math.PI);
+    armOverride[0] = 2.15 * env + Math.sin(fidgetT * 18) * 0.16 * env;
+    armXOverride[0] = -0.35 * env;
+    headZ -= 0.14 * env;
+  } else if (fidget === 'hop') {
+    const p = Math.min(1, fidgetT / 0.65);
+    if (p < 0.18) { squashY -= 0.09 * (p / 0.18); squashXZ += 0.06 * (p / 0.18); }
+    else if (p < 0.82) {
+      const a = (p - 0.18) / 0.64;
+      rootY += Math.sin(a * Math.PI) * 0.16;
+      squashY += Math.sin(a * Math.PI) * 0.08;
+      squashXZ -= Math.sin(a * Math.PI) * 0.04;
+    } else {
+      const a = (p - 0.82) / 0.18;
+      squashY -= Math.sin(a * Math.PI) * 0.08;
+      squashXZ += Math.sin(a * Math.PI) * 0.05;
+    }
+  }
+
+  // --- Akcije (Jump s squash&stretch, Tickle, Wave, Dance, Feed, Bath, Celebrate) ---
+  if (action) {
+    actT += dt;
+    if (action === 'jump') {
+      const p = actT / 0.68;
+      if (p < 0.16) {
+        const c = p / 0.16;
+        squashY -= 0.14 * c; squashXZ += 0.09 * c;
+      } else if (p < 0.80) {
+        const a = (p - 0.16) / 0.64;
+        const arc = Math.sin(a * Math.PI);
+        rootY += arc * 0.34;
+        squashY += arc * 0.11;
+        squashXZ -= arc * 0.06;
+        armOverride = [1.55 * arc, 1.55 * arc];
+      } else if (p < 1.0) {
+        const l = (p - 0.80) / 0.20;
+        const sq = Math.sin(l * Math.PI);
+        squashY -= sq * 0.13; squashXZ += sq * 0.085;
+      } else {
+        action = null;
+      }
+    } else if (action === 'tickle') {
+      const p = actT / 0.95;
+      squashY += Math.sin(actT * 30) * 0.038 * (1 - p);
+      squashXZ -= Math.sin(actT * 30) * 0.02 * (1 - p);
+      bodyRotZ += Math.sin(actT * 24) * 0.065 * (1 - p);
+      mouthOv = 'open';
+      armOverride = [1.45 + Math.sin(actT * 20) * 0.22, 1.45 - Math.sin(actT * 20) * 0.22];
+      if (p >= 1) { action = null; if (emotion === 'idle' || emotion === 'sad' || emotion === 'bored') setEmotion('happy'); }
+    } else if (action === 'wave') {
+      const p = actT / 2.2;
+      armOverride[1] = 2.55 + Math.sin(actT * 11.5) * 0.35;
+      headZ += 0.09; mouthOv = 'open';
+      if (p >= 1) action = null;
+    } else if (action === 'dance') {
+      const p = actT / 4.5;
+      bodyRotZ += Math.sin(actT * 6.4) * 0.15;
+      const hop = Math.abs(Math.sin(actT * 6.4));
+      rootY += hop * 0.075;
+      squashY += hop < 0.2 ? -0.06 : 0.04;
+      squashXZ += hop < 0.2 ? 0.04 : -0.02;
+      bodyRotY = actT > 2 && actT < 3 ? (actT - 2) * Math.PI * 2 : 0;
+      armOverride = [1.65 + Math.sin(actT * 6.4) * 0.65, 1.65 - Math.sin(actT * 6.4) * 0.65];
+      headZ += Math.sin(actT * 6.4 + 1) * 0.13;
+      mouthOv = 'open';
+      if (Math.random() < dt * 4.5) {
+        worldOf(head, _tmpV).add(_tmpV2.set(0, 0.32, 0));
+        emit('star', _tmpV, 1, { spread: 1.0, bloom: true });
+      }
+      if (p >= 1) { action = null; setEmotion('happy'); }
+    } else if (action === 'bath') {
+      const p = actT / 3.4;
+      bodyRotZ += Math.sin(actT * 9.5) * 0.11;
+      squashY += Math.sin(actT * 9.5) * 0.03;
+      armOverride = [1.2 + Math.sin(actT * 10) * 0.35, 1.2 - Math.sin(actT * 10) * 0.35];
+      mouthOv = 'open';
+      if (Math.random() < dt * 11) {
+        worldOf(body, _tmpV).add(_tmpV2.set(0, 0.55, 0));
+        emit('bubble', _tmpV, 1, { size: 0.09 + Math.random() * 0.08, up: 0.55, spread: 0.85, life: 2.1 });
+      }
+      if (p >= 1) { action = null; setEmotion('happy'); }
+    } else if (action === 'celebrate') {
+      const p = actT / 2.8;
+      const bounce = Math.abs(Math.sin(actT * 5.2));
+      rootY += bounce * 0.24;
+      squashY += bounce < 0.18 ? -0.10 : 0.07;
+      squashXZ += bounce < 0.18 ? 0.07 : -0.04;
+      bodyRotY = Math.sin(p * Math.PI) * Math.PI * 2;
+      armOverride = [2.35 + Math.sin(actT * 14) * 0.25, 2.35 - Math.sin(actT * 14) * 0.25];
+      mouthOv = 'open';
+      if (p < 0.75 && Math.random() < dt * 16) {
+        worldOf(head, _tmpV).add(_tmpV2.set(0, 0.45, 0));
+        emit('confetti', _tmpV, 1, { size: 0.08, up: 0.9, vx: 0.9, grav: 2.1, life: 2.0, spread: 0.5 });
+      }
+      if (p >= 1) { action = null; setEmotion('happy'); }
+    } else if (action === 'feed') {
+      worldOf(mouthAnchor, _tmpV);
+      _tmpV2.copy(_tmpV).add(_tmpV3.set(0.92, 0.62, 0.5));
+      const fly = Math.min(1, actT / 0.8), e = fly * fly * (3 - 2 * fly);
+      _tmpV3.set(0, -0.05, 0.125).applyQuaternion(root.quaternion).add(_tmpV);
+      cookie.position.lerpVectors(_tmpV2, _tmpV3, e);
+      cookie.lookAt(camera.position); cookie.rotation.z += dt * 2;
+      headX -= 0.08; armOverride = [0.95, 0.95];
+      if (actT > 0.8) {
+        const chew = actT - 0.8, bite = Math.floor(chew / 0.45);
+        mouthOv = Math.sin((chew * Math.PI) / 0.225) > 0 ? 'open' : 'smile';
+        cookie.scale.setScalar(Math.max(0, 1 - bite * 0.33));
+        if (bite < 3 && Math.random() < dt * 8) {
+          emit('crumb', _tmpV, 1, { size: 0.032, up: 0.1, grav: 1.5, life: 0.8, spread: 0.1 });
+        }
+        if (bite >= 3) {
+          cookie.visible = false; action = null; setEmotion('happy');
+          worldOf(head, _tmpV).add(_tmpV2.set(0, 0.36, 0));
+          emit('heart', _tmpV, 4, { spread: 0.7 });
+        }
+      } else mouthOv = 'o';
+    }
+  }
+
+  // --- Uporaba poze ---
+  root.position.y = Math.max(-0.08, rootY);
+  body.scale.set(squashXZ, squashY, squashXZ);
+  body.rotation.set(bodyRotX, bodyRotY, bodyRotZ);
+  upper.position.y = 0.85 * squashY - cur.curl * 0.04;
+  upper.rotation.set(bodyRotX * 0.85, bodyRotY, bodyRotZ * 1.25);
+  head.rotation.set(headX + 0.015 * br, headYRot, headZ);
+  head.position.y = 0.36 + headY;
+
+  // Kontaktna senca sledi stopalom in se krči pri skoku
+  contactShadow.position.x = root.position.x;
+  contactShadow.position.z = root.position.z;
+  const heightAbove = Math.max(0, root.position.y);
+  const shScale = Math.max(0.55, 1.0 - heightAbove * 0.95);
+  contactShadow.scale.set(shScale, shScale, 1);
+  contactShadow.material.opacity = Math.max(0.18, 0.72 * (1 - heightAbove * 1.2));
+
+  // Roke
+  for (const [i, a] of K.arms.entries()) {
+    let z = 0.56 + cur.armUp * 0.62, x = 0;
+    if (emotion === 'happy') z += Math.sin(t * 8.4 + i * Math.PI) * 0.18;
+    if (emotion === 'hungry' && i === 0) { z = -0.24; x = -0.78; }
+    if (cur.curl > 0.2) { z = L(z, -0.18, cur.curl); x = L(x, -0.62, cur.curl); }
+    if (emotion === 'surprised') z += Math.sin(t * 3) * 0.05;
+    z += walking * 0.08;
+    x += walking * Math.sin(walkPhase + i * Math.PI) * 0.48;
+    if (armOverride[i] != null) { z = armOverride[i]; x = armXOverride[i] ?? 0; }
+    a.arm.rotation.z = L(a.arm.rotation.z, a.s * z, 1 - Math.exp(-dt * 12));
+    a.arm.rotation.x = L(a.arm.rotation.x, x, 1 - Math.exp(-dt * 12));
+  }
+
+  // Noge (v spanju rahlo pokrčene naprej)
+  for (const [i, l] of K.legs.entries()) {
+    const legTarget = cur.curl > 0.2 ? -0.45 * cur.curl : walking * Math.sin(walkPhase + i * Math.PI) * 0.52;
+    l.leg.rotation.x = L(l.leg.rotation.x, legTarget, 1 - Math.exp(-dt * 12));
+  }
+
+  // --- Vzmetna fizika kalčka (secondary spring motion!) ---
+  const invDt = dt > 0.001 ? 1 / dt : 60;
+  const vx = (root.position.x - prevRootX) * invDt;
+  const vz = (root.position.z - prevRootZ) * invDt;
+  const vy = (root.position.y - prevRootY) * invDt;
+  let dyaw = root.rotation.y - prevYaw;
+  dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw)) * invDt;
+  prevRootX = root.position.x; prevRootZ = root.position.z; prevRootY = root.position.y; prevYaw = root.rotation.y;
+
+  const targetSpZ = Math.sin(t * 2.1) * 0.075 * cur.speed - bodyRotZ * 1.45 - THREE.MathUtils.clamp(dyaw * 0.055, -0.35, 0.35) + walking * Math.sin(walkPhase) * 0.14;
+  const targetSpX = Math.sin(t * 1.7 + 1) * 0.038 + Math.max(0, -cur.leaf) * 0.24 - THREE.MathUtils.clamp(vy * 0.14, -0.32, 0.32) - Math.hypot(vx, vz) * 0.12;
+  const stiffness = 62, damping = 7.2;
+  spVZ += ((targetSpZ - spZ) * stiffness - spVZ * damping) * dt;
+  spZ += spVZ * dt;
+  spVX += ((targetSpX - spX) * stiffness - spVX * damping) * dt;
+  spX += spVX * dt;
+
+  sprout.rotation.z = THREE.MathUtils.clamp(spZ, -0.65, 0.65);
+  sprout.rotation.x = THREE.MathUtils.clamp(spX, -0.55, 0.65);
+  for (const lf of K.leaves) {
+    const ang = 0.62 + cur.leaf * 0.48 + Math.sin(t * 3 + lf.s) * 0.045 - vy * 0.06;
+    lf.pivot.rotation.z = lf.s > 0 ? ang : Math.PI - ang;
+  }
+
+  // --- Oči: vrteče veke, mežikanje & naravne očesne sakade ---
+  blinkT -= dt;
+  if (blinkT <= 0) { blink = 1; blinkT = 2.0 + Math.random() * 3.8; }
+  blink = Math.max(0, blink - dt * 7.5);
+  const bl = Math.sin(blink * Math.PI);
+
+  lookT -= dt;
+  if (lookT <= 0) {
+    if (emotion === 'bored') {
+      lookGoal.set(Math.random() > 0.5 ? 0.024 : -0.024, 0.008);
+    } else if (Math.random() < 0.35) {
+      lookGoal.set(0, 0); // pogled nazaj v igralca
+    } else {
+      lookGoal.set((Math.random() - 0.5) * 0.028, (Math.random() - 0.5) * 0.018);
+    }
+    saccadeBoost = 22; // hiter očesni skok (saccade)
+    lookT = 0.7 + Math.random() * 2.2;
+  }
+  lookCur.lerp(lookGoal, 1 - Math.exp(-dt * saccadeBoost));
+  saccadeBoost = L(saccadeBoost, 10, 1 - Math.exp(-dt * 4));
+
+  for (const e of K.eyes) {
+    const closed = THREE.MathUtils.clamp(Math.max(cur.lid, bl), -0.2, 1);
+    e.lid.rotation.x = L(-1.95, 1.5, Math.max(0, closed));
+    e.lidTilt.rotation.z = -e.s * cur.lidTilt;
+    e.eye.scale.setScalar(cur.eyeScale);
+    e.look.position.set(-e.s * 0.006 + lookCur.x, lookCur.y, 0);
+  }
+
+  // --- Usta ---
+  const mk = mouthOv || T.mouth;
+  for (const k2 in K.mouth) K.mouth[k2].visible = k2 === mk;
+  K.mouth.open.scale.y = mk === 'open' ? 1 + (emotion === 'happy' ? Math.sin(t * 8.4) * 0.08 : 0) : 1;
+  K.mouth.o.scale.setScalar(1 + (emotion === 'hungry' ? Math.sin(t * 5) * 0.12 : 0));
+
+  // --- Žareči srček (selektivni bloom) + rdečica ---
+  const pulse = Math.pow(Math.max(0, Math.sin(t * Math.PI * 2 * (emotion === 'love' ? 1.35 : 0.62))), 6);
+  M.heart.emissiveIntensity = 0.65 + cur.heart * 0.85 * (1 + pulse * 0.45);
+  K.heart.scale.setScalar(1 + pulse * (emotion === 'love' ? 0.18 : 0.06));
+  K.heartLight.intensity = 0.12 + cur.heart * 0.18;
+  K.heartHalo.material.opacity = (quality === 'high' && !isSoftwareGl ? 0.24 : 0.56) * THREE.MathUtils.clamp(cur.heart * 0.65, 0.25, 1.2) * (1 + pulse * 0.25);
+  K.setBlush(THREE.MathUtils.clamp(0.45 + cur.blush * 0.52, 0, 1));
+
+  updateParts(dt);
+
+  // Kamera nežno sledi Kalčku
+  if (followCam) {
+    _targetFollow.set(root.position.x, 0.74, root.position.z);
+    controls.target.lerp(_targetFollow, 1 - Math.exp(-dt * 3.2));
+  }
+  key.target.position.copy(root.position);
+  key.position.set(root.position.x + 2.4, 4.6, root.position.z + 3.4);
+}
+
+// =====================================================================
+//  10. RENDERING (Selective Bloom na High GPU, direktni render na Low / SoftwareGL)
+// =====================================================================
+function renderFrame() {
+  if (quality === 'high' && !isSoftwareGl) {
+    scene.traverse(darkenNonBloomed);
+    scene.background = BLACK_COLOR;
+    scene.fog = null;
+    bloomComposer.render();
+    scene.background = BG_COLOR;
+    scene.fog = sceneFog;
+    scene.traverse(restoreMaterials);
+    finalComposer.render();
+  } else {
+    renderer.render(scene, camera);
+  }
+}
+
+let frameId = 0, running = true;
+function afterDraw(cb) {
+  const gl = renderer.getContext();
+  const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  gl.flush();
+  const poll = () => {
+    if (!running) { if (sync) gl.deleteSync(sync); return; }
+    const st = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
+    if (st === gl.UNSIGNALED) frameId = setTimeout(poll, 5);
+    else { if (sync) gl.deleteSync(sync); frameId = setTimeout(cb, 80); }
+  };
+  frameId = setTimeout(poll, 5);
+}
+
+function loop() {
+  if (!running) return;
+  const dt = Math.min(0.05, clock.getDelta());
+  update(dt);
+  controls.update();
+  renderFrame();
+  if (isSoftwareGl) afterDraw(loop);
+  else frameId = requestAnimationFrame(loop);
+}
+loop();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  bloomComposer.setSize(Math.max(1, innerWidth / 2), Math.max(1, innerHeight / 2));
+  finalComposer.setSize(innerWidth, innerHeight);
+});
+
+// =====================================================================
+//  11. JAVNI API (window.kalcek)
+// =====================================================================
+window.kalcek = {
+  setEmotion,
+  walkTo,
+  wave: () => startAction('wave'),
+  feed,
+  dance: () => startAction('dance'),
+  bath: () => startAction('bath'),
+  celebrate: () => startAction('celebrate'),
+  sleep: () => setEmotion('sleeping'),
+  jump: () => startAction('jump'),
+  setQuality,
+  exportGLB,
+  _cam(x, y, z, ty, fov) {
+    camera.position.set(x, y, z);
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+    controls.target.set(0, ty, 0);
+    controls.update();
+    followCam = false;
+  },
+  _step(sec, n = 1) {
+    running = false;
+    cancelAnimationFrame(frameId);
+    clearTimeout(frameId);
+    for (let i = 0; i < n; i++) update(sec / n);
+    controls.update();
+    renderFrame();
+  },
+};
+}
+</script>
+</body>
+</html>

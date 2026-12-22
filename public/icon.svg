@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#E8EFEA"/>
+  <!-- Soft mossy shadow -->
+  <ellipse cx="256" cy="410" rx="124" ry="26" fill="#C6D8CC"/>
+  <!-- Sprout stem -->
+  <path d="M256 178 C256 132 256 108 256 96" stroke="#5C8D3E" stroke-width="16" stroke-linecap="round" fill="none"/>
+  <!-- Left leaf -->
+  <path d="M254 128 C210 120 178 96 178 68 C212 68 242 86 254 120 Z" fill="#8BC34A"/>
+  <!-- Right leaf -->
+  <path d="M258 122 C298 110 330 88 338 58 C302 58 272 80 258 114 Z" fill="#7CB342"/>
+  <!-- Head & body silhouette -->
+  <ellipse cx="256" cy="288" rx="116" ry="104" fill="#F6D6B8"/>
+  <!-- Mint eggshell pants -->
+  <path d="M148 318 L184 338 L220 318 L256 340 L292 318 L328 338 L364 318 C354 374 312 396 256 396 C200 396 158 374 148 318 Z" fill="#A8D8D0"/>
+  <!-- Glossy eyes -->
+  <circle cx="212" cy="256" r="19" fill="#231F20"/>
+  <circle cx="206" cy="249" r="6" fill="#FFFFFF"/>
+  <circle cx="218" cy="262" r="3" fill="#FFFFFF"/>
+  <circle cx="300" cy="256" r="19" fill="#231F20"/>
+  <circle cx="294" cy="249" r="6" fill="#FFFFFF"/>
+  <circle cx="306" cy="262" r="3" fill="#FFFFFF"/>
+  <!-- Rosy cheeks -->
+  <ellipse cx="182" cy="282" rx="16" ry="10" fill="#F4A89A" opacity="0.65"/>
+  <ellipse cx="330" cy="282" rx="16" ry="10" fill="#F4A89A" opacity="0.65"/>
+  <!-- Gentle smile -->
+  <path d="M240 278 Q256 294 272 278" stroke="#4A3528" stroke-width="7" stroke-linecap="round" fill="none"/>
+  <!-- Glowing golden heart -->
+  <path d="M256 364 C256 364 232 346 232 331 C232 322 239 316 247 316 C252 316 255 319 256 322 C257 319 260 316 265 316 C273 316 280 322 280 331 C280 346 256 364 256 364 Z" fill="#FFD166"/>
+</svg>
