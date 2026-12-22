@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Sprout } from 'lucide-react';
 import { getT } from '../core/i18n';
 import type { GameMode, Language } from '../core/types';
+import babyMasterImg from '../assets/images/sproxi_baby_master_1797778509146.jpg';
 
 interface OnboardingModalProps {
   language: Language;
@@ -54,7 +55,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
         <div className="mt-4 flex items-center gap-4">
           <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-[#3A2D24]/10 bg-[#F4F1EA] shadow-xs">
             <img
-              src="/src/assets/images/sproxi_baby_master_1797778509146.jpg"
+              src={babyMasterImg}
               alt="Sproxi"
               className="h-full w-full object-cover"
               referrerPolicy="no-referrer"

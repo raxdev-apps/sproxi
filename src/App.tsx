@@ -313,11 +313,14 @@ export default function App() {
     }
   }, [devMode, disableDevMode, enableDevMode]);
 
+  const loadedStateRef = useRef<SproxiState | null>(null);
+
   // Load saved state from IndexedDB / localStorage on mount
   useEffect(() => {
     let mounted = true;
     loadSavedState().then((saved) => {
       if (!mounted) return;
+      loadedStateRef.current = saved;
       setState(saved);
       soundEngine.setMuted(saved.muted);
       setLoaded(true);
@@ -330,6 +333,8 @@ export default function App() {
   // Debounced auto-save whenever state changes after initial load
   useEffect(() => {
     if (!loaded) return;
+    // Samo odprtje igre ni sprememba: tako oblak na drugi napravi ne vpraša, kateri napredek obdržati.
+    if (state === loadedStateRef.current) return;
     saveStateDebounced(state);
     soundEngine.setMuted(state.muted);
   }, [state, loaded]);
@@ -1908,7 +1913,7 @@ export default function App() {
       )}
       <aside
         aria-label={state.language === 'sl' ? 'Google / RAXDEV prijava' : 'Google / RAXDEV Sign-In'}
-        className={`fixed right-0 top-[118px] sm:top-[76px] z-30 flex items-center transition-transform duration-300 ease-out ${
+        className={`fixed right-0 top-[176px] sm:top-[76px] z-30 flex items-center transition-transform duration-300 ease-out ${
           inStudio ? 'pointer-events-none opacity-0' : ''
         } ${rxLoginOpen ? 'translate-x-0' : 'translate-x-[calc(100%-38px)]'}`}
       >

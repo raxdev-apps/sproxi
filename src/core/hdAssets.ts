@@ -16,6 +16,16 @@ import babySickImg from '../assets/images/sproxi_baby_sick_1797936116940.jpg';
 import childHdImg from '../assets/images/sproxi_child_hd_1797783300694.jpg';
 import teenHdImg from '../assets/images/sproxi_teen_hd_1797783300332.jpg';
 import adultHdImg from '../assets/images/sproxi_adult_hd_1797783298913.jpg';
+import eggHdCut from '../assets/cutouts/sproxi_egg_hd.webp';
+import babyHdCut from '../assets/cutouts/sproxi_baby_hd.webp';
+import babyCryingCut from '../assets/cutouts/sproxi_baby_crying.webp';
+import babySleepingCut from '../assets/cutouts/sproxi_baby_sleeping.webp';
+import babyHungryCut from '../assets/cutouts/sproxi_baby_hungry.webp';
+import babyGrumpyCut from '../assets/cutouts/sproxi_baby_grumpy.webp';
+import babySickCut from '../assets/cutouts/sproxi_baby_sick.webp';
+import childHdCut from '../assets/cutouts/sproxi_child_hd.webp';
+import teenHdCut from '../assets/cutouts/sproxi_teen_hd.webp';
+import adultHdCut from '../assets/cutouts/sproxi_adult_hd.webp';
 
 export interface HdAssetItem {
   id: string;
@@ -30,6 +40,20 @@ export interface HdAssetItem {
   subtitleEn: string;
   aspect: 'square' | 'wide';
 }
+
+/** Vnaprej pripravljeni izrezi likov: čisti robovi (jajce brez luknje) in brez računanja ob zagonu. */
+export const PREMADE_CUTOUTS: Record<string, string> = {
+  [eggHdImg]: eggHdCut,
+  [babyHdImg]: babyHdCut,
+  [babyCryingImg]: babyCryingCut,
+  [babySleepingImg]: babySleepingCut,
+  [babyHungryImg]: babyHungryCut,
+  [babyGrumpyImg]: babyGrumpyCut,
+  [babySickImg]: babySickCut,
+  [childHdImg]: childHdCut,
+  [teenHdImg]: teenHdCut,
+  [adultHdImg]: adultHdCut,
+};
 
 export const HD_ROOM_BG = roomSanctuaryDayImg;
 

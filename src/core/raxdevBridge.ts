@@ -25,6 +25,10 @@ export interface RXCloudApi {
     keys: string[];
     mount: string;
     compact?: boolean;
+    lang?: 'sl' | 'en';
+    every?: number;
+    isEmpty?: (snap: Record<string, string>) => boolean;
+    describe?: (snap: Record<string, string>) => string;
   }) => void;
   economy?: () => void;
 }
@@ -47,7 +51,7 @@ export const GARDEN_STORAGE_KEY = 'sproxi_garden_v1';
 export const RX_ECONOMY_HINT_KEY = 'sproxi_rx_economy_hint_seen_v1';
 
 export const RAXDEV_CLOUD_KEYS = [
-  'sproxi_state_v1',
+  'sproxi_save_v2', // glavna shranjena igra (SAVE_KEY v state.ts)
   MRX_STORAGE_KEY,
   GARDEN_STORAGE_KEY,
   RAXDEV_UNLOCKS_KEY,
@@ -314,6 +318,22 @@ export function formatRaxdevBar(mrx: number, rx: number, diamonds: number, bridg
 
 // ---- RXCLOUD INIT HELPER ----
 let rxCloudInitialized = false;
+
+interface CloudSaveInfo {
+  onboarded?: boolean;
+  language?: string;
+  name?: string;
+  level?: number;
+  streakDays?: number;
+}
+function readCloudSave(snap: Record<string, string> | null): CloudSaveInfo | null {
+  try {
+    const raw = snap ? snap['sproxi_save_v2'] : window.localStorage.getItem('sproxi_save_v2');
+    return raw ? (JSON.parse(raw) as CloudSaveInfo) : null;
+  } catch {
+    return null;
+  }
+}
 export function initRXCloudOnce(): void {
   if (rxCloudInitialized || typeof window === 'undefined') return;
   const tryInit = () => {
@@ -327,6 +347,17 @@ export function initRXCloudOnce(): void {
           keys: RAXDEV_CLOUD_KEYS,
           mount: '#rx-login',
           compact: true,
+          lang: readCloudSave(null)?.language === 'en' ? 'en' : 'sl',
+          every: 60,
+          // Sveža igra (pred uvodnim oknom) ne sme povoziti napredka v oblaku.
+          isEmpty: (o: Record<string, string>) => !readCloudSave(o)?.onboarded,
+          describe: (o: Record<string, string>) => {
+            const s = readCloudSave(o);
+            if (!s) return '';
+            return s.language === 'en'
+              ? `${s.name} · level ${s.level} · ${s.streakDays} d streak`
+              : `${s.name} · stopnja ${s.level} · niz ${s.streakDays} d`;
+          },
         });
       } catch {
         // Ignore external init errors gracefully

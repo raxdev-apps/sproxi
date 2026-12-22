@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
+import { PREMADE_CUTOUTS } from './hdAssets';
 
 const cutoutCache = new Map<string, Promise<string>>();
-const resolvedUrlCache = new Map<string, string>();
+const resolvedUrlCache = new Map<string, string>(Object.entries(PREMADE_CUTOUTS));
 
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -221,6 +222,8 @@ async function buildCutoutDataUrl(src: string): Promise<string> {
 }
 
 export function getCutoutSpriteUrl(src: string): Promise<string> {
+  const premade = PREMADE_CUTOUTS[src];
+  if (premade) return Promise.resolve(premade);
   const cached = cutoutCache.get(src);
   if (cached) return cached;
   const promise = buildCutoutDataUrl(src).catch(() => src);

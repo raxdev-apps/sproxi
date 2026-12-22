@@ -1,3 +1,4 @@
+import babyMasterImg from '../assets/images/sproxi_baby_master_1797778509146.jpg';
 import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -1358,7 +1359,7 @@ export const SproxiStage = forwardRef<SproxiStageHandle, SproxiStageProps>(funct
       <div className="flex h-full w-full items-center justify-center bg-[#F5EFE6] p-8 text-center">
         <div className="max-w-sm rounded-3xl bg-[#FFFDF8] p-8 shadow-sm">
           <img
-            src="/src/assets/images/sproxi_baby_master_1797778509146.jpg"
+            src={babyMasterImg}
             alt="Sproxi"
             className="mx-auto h-32 w-32 rounded-2xl object-cover"
             referrerPolicy="no-referrer"

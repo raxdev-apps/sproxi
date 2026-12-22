@@ -225,7 +225,15 @@ function openIdb(): Promise<IDBDatabase | null> {
 export async function loadSavedState(): Promise<SproxiState> {
   let raw: Partial<SproxiState> | null = null;
 
-  const db = await openIdb();
+  // localStorage je vedno zapisan prvi in vanj piše tudi prenos iz oblaka, zato ima prednost.
+  try {
+    const ls = localStorage.getItem(SAVE_KEY);
+    if (ls) raw = JSON.parse(ls) as Partial<SproxiState>;
+  } catch {
+    raw = null;
+  }
+
+  const db = raw ? null : await openIdb();
   if (db) {
     raw = await new Promise((resolve) => {
       try {
@@ -237,15 +245,6 @@ export async function loadSavedState(): Promise<SproxiState> {
         resolve(null);
       }
     });
-  }
-
-  if (!raw) {
-    try {
-      const ls = localStorage.getItem(SAVE_KEY);
-      if (ls) raw = JSON.parse(ls) as Partial<SproxiState>;
-    } catch {
-      raw = null;
-    }
   }
 
   const merged = mergeWithDefaultState(raw);
