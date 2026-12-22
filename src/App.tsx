@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowUp,
@@ -9,8 +9,6 @@ import {
   Camera,
   CheckCircle2,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   ChevronUp,
   CloudRain,
   Coins,
@@ -84,6 +82,7 @@ import {
   RX_ECONOMY_HINT_KEY,
   useRaxdevWallet,
 } from './core/raxdevBridge';
+import { openAssistant, tuckAssistantOnPhone } from './core/assistant';
 import {
   AMBIENT_SOUND_ORDER,
   soundEngine,
@@ -198,7 +197,6 @@ export default function App() {
     }
     window.setTimeout(() => setShowEconomyHint(false), 0);
   }, []);
-  const [rxLoginOpen, setRxLoginOpen] = useState(false);
   const [devMode, setDevMode] = useState<boolean>(() => {
     try {
       const params = new URLSearchParams(window.location.search);
@@ -250,6 +248,9 @@ export default function App() {
   useEffect(() => {
     initRXCloudOnce();
   }, []);
+
+  // Na telefonu je RXDEV1 v meniju, ne čez spodnje gumbe
+  useEffect(() => tuckAssistantOnPhone(), []);
 
   const personality = useMemo(
     () => computePersonality(state, garden.totalHarvests),
@@ -1363,11 +1364,15 @@ export default function App() {
       )}
 
       {/* Top Calm Minimal HUD Bar (hidden while in 3D Studio) */}
-      {!inStudio && (
-      <header className="safe-top pointer-events-none fixed inset-x-0 top-0 z-20 flex flex-wrap items-start justify-between gap-2 px-3 pt-3 sm:px-6">
+      {/* Telefon: 1. vrsta = Kalček + G + meni, 2. vrsta = stanje + soba + vrt + zvok. Računalnik: vse v eni vrsti. */}
+      <header
+        className={`safe-top pointer-events-none fixed inset-x-0 top-0 z-20 flex-wrap items-center gap-2 px-3 pt-3 sm:items-start sm:justify-between sm:px-6 ${
+          inStudio ? 'hidden' : 'flex'
+        }`}
+      >
         {/* Left: Companion Identity + Unboxed Metadata + Inline Coins + Sleek XP line */}
         <div
-          className={`pointer-events-auto shrink-0 max-w-[270px] rounded-2xl border px-3.5 py-2.5 shadow-sm transition-colors ${surfaceCls}`}
+          className={`pointer-events-auto order-1 min-w-0 flex-1 basis-[calc(100%-100px)] sm:order-none sm:max-w-[270px] sm:flex-none sm:shrink-0 sm:basis-auto rounded-2xl border px-3.5 py-2.5 shadow-sm transition-colors ${surfaceCls}`}
         >
           <div className="flex items-baseline justify-between gap-2">
             <div className="flex items-baseline gap-2 min-w-0">
@@ -1407,9 +1412,9 @@ export default function App() {
         </div>
 
         {/* Right: Calm Control Strip + RAXDEV Economy */}
-        <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+        <div className="pointer-events-auto contents sm:flex sm:items-center sm:justify-end sm:gap-2">
           {/* Uniform RAXDEV Currency Bar: mRX · RX · 💎 + shared economy ? button */}
-          <div className="relative flex items-center gap-1">
+          <div className="relative order-4 flex min-w-0 flex-1 items-center gap-1 sm:order-none sm:flex-none">
             <button
               type="button"
               onClick={() => {
@@ -1420,9 +1425,9 @@ export default function App() {
                 setRaxModal({ mode: 'exchange' });
               }}
               aria-label={state.language === 'sl' ? 'RAXDEV Menjalnica' : 'RAXDEV Exchange'}
-              className={`font-mono-num flex min-h-[42px] items-center gap-1.5 rounded-2xl border px-3 text-xs font-bold shadow-sm transition-colors hover:border-[#6B9B42] whitespace-nowrap ${surfaceCls}`}
+              className={`font-mono-num flex h-[42px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-2xl border px-2 text-[11px] tracking-tight sm:px-3 sm:text-xs sm:tracking-normal font-bold shadow-sm transition-colors hover:border-[#6B9B42] whitespace-nowrap ${surfaceCls}`}
             >
-              <span>
+              <span className="truncate">
                 {formatRaxdevBar(wallet.mrx, wallet.rxCoins, wallet.raxDiamonds, wallet.bridgeReady)}
               </span>
             </button>
@@ -1431,7 +1436,7 @@ export default function App() {
               data-rx-economy
               aria-label="Kako deluje ekonomija"
               onClick={dismissEconomyHint}
-              className={`flex h-[42px] w-[36px] shrink-0 items-center justify-center rounded-2xl border text-xs font-bold shadow-sm transition-colors hover:border-[#6B9B42] ${surfaceCls}`}
+              className={`hidden h-[42px] w-[36px] shrink-0 items-center sm:flex justify-center rounded-2xl border text-xs font-bold shadow-sm transition-colors hover:border-[#6B9B42] ${surfaceCls}`}
             >
               ?
             </button>
@@ -1440,7 +1445,7 @@ export default function App() {
             {loaded && state.onboarded && showEconomyHint && (
               <div
                 role="status"
-                className={`animate-pop-in absolute right-0 top-[48px] z-30 flex items-center gap-2 rounded-2xl border px-3 py-2 text-xs shadow-lg whitespace-nowrap ${surfaceCls}`}
+                className={`animate-pop-in absolute left-0 top-[48px] z-30 flex items-center gap-2 sm:left-auto sm:right-0 rounded-2xl border px-3 py-2 text-xs shadow-lg whitespace-nowrap ${surfaceCls}`}
               >
                 <span className="font-medium">
                   {state.language === 'sl'
@@ -1470,7 +1475,7 @@ export default function App() {
 
           {/* Room Switcher (HD mode) */}
           {renderMode === 'hd' && (
-            <div className="relative">
+            <div className="relative order-5 sm:order-none">
               <button
                 type="button"
                 onClick={() => {
@@ -1480,7 +1485,7 @@ export default function App() {
                   setRoomPickerOpen((v) => !v);
                 }}
                 aria-label={t.rooms.title}
-                className={`flex min-h-[42px] items-center gap-1.5 rounded-2xl border px-3 text-xs font-semibold shadow-sm transition-colors ${surfaceCls}`}
+                className={`flex h-[42px] min-w-[42px] items-center justify-center gap-1.5 rounded-2xl border px-3 text-xs font-semibold shadow-sm transition-colors ${surfaceCls}`}
               >
                 {state.roomId === 'cottage' ? (
                   <Home className="h-4 w-4 text-[#6B9B42]" />
@@ -1564,7 +1569,7 @@ export default function App() {
               setActiveDrawer('garden');
             }}
             aria-label={state.language === 'sl' ? 'Vrtiček in vreme' : 'Herb Garden & Weather'}
-            className={`relative flex min-h-[42px] items-center gap-1.5 rounded-2xl border px-3 text-xs font-bold shadow-sm transition-colors whitespace-nowrap ${surfaceCls}`}
+            className={`relative order-6 flex h-[42px] min-w-[42px] items-center justify-center gap-1.5 rounded-2xl border px-3 sm:order-none text-xs font-bold shadow-sm transition-colors whitespace-nowrap ${surfaceCls}`}
           >
             <Sprout className="h-4 w-4 text-[#6B9B42]" />
             <span className="hidden md:inline">
@@ -1578,7 +1583,7 @@ export default function App() {
           </button>
 
           {/* Ambient Soundscapes & Mute Popover */}
-          <div className="relative">
+          <div className="relative order-7 sm:order-none">
             <button
               type="button"
               onClick={() => {
@@ -1667,8 +1672,15 @@ export default function App() {
             )}
           </div>
 
+          {/* RX Portal / Google račun (enako mesto kot v drugih aplikacijah RAXDEV) */}
+          <div
+            id="rx-login"
+            style={{ '--rxc-s': '42px' } as CSSProperties}
+            className="order-2 flex h-[42px] w-[42px] shrink-0 items-center justify-center sm:order-none"
+          />
+
           {/* Clean Organized "Več / Menu" Dropdown (keeps main stage calm & unobstructed) */}
-          <div className="relative">
+          <div className="relative order-3 sm:order-none">
             <button
               type="button"
               onClick={() => {
@@ -1678,7 +1690,7 @@ export default function App() {
                 setMoreMenuOpen((v) => !v);
               }}
               aria-label={t.dock.more}
-              className={`flex min-h-[42px] items-center gap-1.5 rounded-2xl border px-3 text-xs font-bold shadow-sm transition-colors ${surfaceCls}`}
+              className={`flex h-[42px] min-w-[42px] items-center justify-center gap-1.5 rounded-2xl border px-3 text-xs font-bold shadow-sm transition-colors ${surfaceCls}`}
             >
               <Menu className="h-4 w-4" />
               <span className="hidden sm:inline">{t.dock.more}</span>
@@ -1779,6 +1791,35 @@ export default function App() {
                   >
                     <Settings className="h-4 w-4 text-[#736255]" />
                     <span>{t.settings.title}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-rx-economy
+                    onClick={() => {
+                      setMoreMenuOpen(false);
+                      dismissEconomyHint();
+                    }}
+                    className={`flex min-h-[38px] w-full items-center gap-2.5 rounded-xl px-3 text-left text-xs font-semibold sm:hidden ${
+                      isNight ? 'hover:bg-white/10' : 'hover:bg-[#F4EEE4]'
+                    }`}
+                  >
+                    <Coins className="h-4 w-4 text-[#E6A92E]" />
+                    <span>{state.language === 'sl' ? 'Kako delujejo mRX, RX in 💎' : 'How mRX, RX and 💎 work'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMoreMenuOpen(false);
+                      openAssistant();
+                    }}
+                    className={`flex min-h-[38px] w-full items-center gap-2.5 rounded-xl px-3 text-left text-xs font-semibold sm:hidden ${
+                      isNight ? 'hover:bg-white/10' : 'hover:bg-[#F4EEE4]'
+                    }`}
+                  >
+                    <span aria-hidden="true" className="mx-0.5 h-3 w-3 rounded-[3px] bg-[#22C55E]" />
+                    <span>{state.language === 'sl' ? 'Pomočnik RXDEV1' : 'RXDEV1 assistant'}</span>
                   </button>
                 </div>
 
@@ -1901,73 +1942,13 @@ export default function App() {
           </div>
         </div>
       </header>
-      )}
-
-      {/* Side-Corner Slide-Out Google / RAXDEV Login Drawer (always mounted for #rx-login) */}
-      {rxLoginOpen && !inStudio && (
-        <div
-          className="fixed inset-0 z-20"
-          onClick={() => setRxLoginOpen(false)}
-          aria-hidden="true"
-        />
-      )}
-      <aside
-        aria-label={state.language === 'sl' ? 'Google / RAXDEV prijava' : 'Google / RAXDEV Sign-In'}
-        className={`fixed right-0 top-[176px] sm:top-[76px] z-30 flex items-center transition-transform duration-300 ease-out ${
-          inStudio ? 'pointer-events-none opacity-0' : ''
-        } ${rxLoginOpen ? 'translate-x-0' : 'translate-x-[calc(100%-38px)]'}`}
-      >
-        <button
-          type="button"
-          onClick={() => {
-            soundEngine.play('tap');
-            setRoomPickerOpen(false);
-            setAmbientPickerOpen(false);
-            setMoreMenuOpen(false);
-            setRxLoginOpen((v) => !v);
-          }}
-          aria-expanded={rxLoginOpen}
-          aria-label={state.language === 'sl' ? 'Odpri Google / RAXDEV prijavo' : 'Toggle Google / RAXDEV Sign-In'}
-          title={state.language === 'sl' ? 'Google / RAXDEV račun' : 'Google / RAXDEV Account'}
-          className={`flex h-11 w-[38px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-l-2xl border border-r-0 shadow-md transition-colors hover:border-[#6B9B42] ${surfaceCls}`}
-        >
-          <span
-            aria-hidden="true"
-            className="flex h-4 w-4 items-center justify-center rounded-full bg-white text-[10px] font-extrabold text-[#4285F4] shadow-2xs ring-1 ring-[#3A2D24]/10"
-          >
-            G
-          </span>
-          {rxLoginOpen ? (
-            <ChevronRight className={`h-3 w-3 ${mutedTextCls}`} />
-          ) : (
-            <ChevronLeft className={`h-3 w-3 ${mutedTextCls}`} />
-          )}
-        </button>
-
-        <div
-          className={`flex min-w-[196px] flex-col gap-1.5 rounded-bl-2xl border border-r-0 px-3.5 py-2.5 shadow-xl backdrop-blur-md ${surfaceCls}`}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className={`text-[10px] font-bold uppercase tracking-wider ${mutedTextCls}`}>
-              {state.language === 'sl' ? 'RAXDEV · Google račun' : 'RAXDEV · Google Account'}
-            </span>
-            {devMode && (
-              <span className="rounded bg-[#6B9B42]/18 px-1.5 py-0.5 text-[9px] font-bold text-[#5A8738]">
-                DEV
-              </span>
-            )}
-          </div>
-          {/* Permanent #rx-login mount so RXCloud.init stays attached */}
-          <div id="rx-login" className="flex min-h-[34px] items-center" />
-        </div>
-      </aside>
 
       {/* Active Focus Banner (top center below HUD when focusing) */}
       {!inStudio && focusRemainingText && (
         <button
           type="button"
           onClick={() => setActiveDrawer('focus')}
-          className="fixed top-20 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-2xl border border-[#6B9B42]/35 bg-[#F1F7E9] px-4 py-2 text-xs font-semibold text-[#3C6120] shadow-sm"
+          className="fixed top-[140px] sm:top-20 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-2xl border border-[#6B9B42]/35 bg-[#F1F7E9] px-4 py-2 text-xs font-semibold text-[#3C6120] shadow-sm"
         >
           <Headphones className="h-4 w-4 text-[#6B9B42]" />
           <span className="font-mono-num text-sm">{focusRemainingText}</span>
@@ -1976,7 +1957,7 @@ export default function App() {
 
       {/* Toast Notification */}
       {toast && (
-        <div className="animate-pop-in fixed top-24 left-1/2 z-50 max-w-[90vw] -translate-x-1/2 rounded-2xl bg-[#3A2D24] px-4 py-2.5 text-center text-xs font-medium text-[#FFFDF8] shadow-lg">
+        <div className="animate-pop-in fixed top-[144px] sm:top-24 left-1/2 z-50 max-w-[90vw] -translate-x-1/2 rounded-2xl bg-[#3A2D24] px-4 py-2.5 text-center text-xs font-medium text-[#FFFDF8] shadow-lg">
           {toast}
         </div>
       )}
@@ -2029,7 +2010,7 @@ export default function App() {
                     ? 'Tapni Kalčka za božanje ali izberi akcijo'
                     : 'Tap Kalček to pet or pick an action'
               }
-              className="pointer-events-auto mb-2 flex flex-wrap items-center justify-center gap-1.5"
+              className="pointer-events-auto mb-2 grid w-full max-w-[440px] grid-cols-4 gap-1.5 sm:flex sm:w-auto sm:max-w-none sm:justify-center"
             >
               {(
                 [
@@ -2059,19 +2040,20 @@ export default function App() {
                   key={action}
                   type="button"
                   onClick={() => handleCharacterAction(action)}
-                  className={`flex min-h-[34px] items-center gap-1.5 rounded-2xl border px-3 py-1 text-xs font-semibold shadow-sm transition-transform active:scale-95 ${surfaceCls}`}
+                  className={`flex h-9 min-w-0 items-center justify-center gap-1 rounded-2xl border px-1 text-[11px] tracking-tight sm:gap-1.5 sm:px-3 sm:text-xs sm:tracking-normal font-semibold shadow-sm transition-transform active:scale-95 ${surfaceCls}`}
                 >
-                  <Icon className="h-3.5 w-3.5 text-[#6B9B42]" />
-                  <span>{label}</span>
+                  <Icon className="h-3.5 w-3.5 shrink-0 text-[#6B9B42]" />
+                  <span className="truncate">{label}</span>
                 </button>
               ))}
             </div>
           )}
 
+        <div className="mb-2 flex w-full max-w-[680px] items-center justify-center gap-1.5">
         {/* Speech Bubble / Egg Progress right above the dock */}
         {!dockCollapsed && !state.hibernating && (
           <div
-            className={`pointer-events-auto mb-2.5 max-w-[min(460px,92vw)] rounded-2xl border px-4 py-2 text-center text-xs font-medium shadow-sm transition-colors ${surfaceCls}`}
+            className={`pointer-events-auto flex min-h-9 min-w-0 max-w-[460px] flex-1 items-center justify-center rounded-2xl border px-3.5 py-1.5 text-center sm:flex-none text-xs font-medium shadow-sm transition-colors ${surfaceCls}`}
           >
             {state.stage === 'egg' ? (
               <span>
@@ -2091,7 +2073,7 @@ export default function App() {
           type="button"
           onClick={() => setDockCollapsed((v) => !v)}
           aria-label={dockCollapsed ? 'Show controls' : 'Hide controls'}
-          className={`pointer-events-auto mb-1.5 flex h-7 items-center gap-1 rounded-full border px-3 text-[11px] font-semibold shadow-xs transition-colors ${surfaceCls}`}
+          className={`pointer-events-auto flex h-9 min-w-9 shrink-0 items-center justify-center gap-1 rounded-full border px-2.5 text-[11px] font-semibold shadow-xs transition-colors ${surfaceCls}`}
         >
           {dockCollapsed ? (
             <>
@@ -2101,10 +2083,11 @@ export default function App() {
           ) : (
             <>
               <ChevronDown className="h-3.5 w-3.5" />
-              <span>{state.language === 'sl' ? 'Zen pogled' : 'Zen View'}</span>
+              <span className="hidden sm:inline">{state.language === 'sl' ? 'Zen pogled' : 'Zen View'}</span>
             </>
           )}
         </button>
+        </div>
 
         {/* Main Unified Dock */}
         {!dockCollapsed && (
@@ -2329,7 +2312,11 @@ export default function App() {
           devMode={devMode}
           onEnableDevMode={enableDevMode}
           onDisableDevMode={disableDevMode}
-          onOpenLoginDrawer={() => setRxLoginOpen(true)}
+          onOpenLoginDrawer={() => {
+            setActiveDrawer(null);
+            // Odpre isto Google okno kot gumb G zgoraj
+            window.setTimeout(() => document.querySelector<HTMLButtonElement>('#rx-login button')?.click(), 60);
+          }}
           hasCustomGlb={hasCustomGlb}
           onImportGLB={handleImportGLB}
           onClearCustomGLB={handleClearCustomGLB}

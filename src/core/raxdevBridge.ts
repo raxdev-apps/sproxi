@@ -311,7 +311,7 @@ export function saveUnlocks(next: RaxdevUnlocksState): void {
 export function formatRaxdevBar(mrx: number, rx: number, diamonds: number, bridgeReady: boolean): string {
   const mrxStr = mrx.toLocaleString('sl-SI');
   if (!bridgeReady) {
-    return `${mrxStr} mRX · — RX · — 💎`;
+    return `${mrxStr} mRX`; // RX in 💎 se pokažeta, ko se poveže RAXDEV denarnica
   }
   return `${mrxStr} mRX · ${rx} RX · ${diamonds} 💎`;
 }
