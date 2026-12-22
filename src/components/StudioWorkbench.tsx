@@ -1,3 +1,5 @@
+import studioRefA from '../assets/studio/image_83e6cdd5.png';
+import studioRefB from '../assets/studio/image_7bbfffcd.png';
 import React, { useState } from 'react';
 import {
   ArrowLeft,
@@ -233,8 +235,8 @@ export function StudioWorkbench({
 
   const refImgSrc =
     refSheet === 'turnaround'
-      ? '/assets/aistudio/image_83e6cdd5.png'
-      : '/assets/aistudio/image_7bbfffcd.png';
+      ? studioRefA
+      : studioRefB;
 
   return (
     <>
@@ -366,7 +368,7 @@ export function StudioWorkbench({
       {refMode === 'ghost' && (
         <div className="pointer-events-none fixed inset-0 z-10 flex items-center justify-center">
           <img
-            src="/assets/aistudio/image_83e6cdd5.png"
+            src={studioRefA}
             alt="Silhouette guide"
             className="max-h-[68vh] max-w-[78vw] object-contain opacity-30"
           />
