@@ -4,6 +4,7 @@ import {
   FORGE_BUNDLES,
   MRX_PER_RX,
   RAXDEV_CONTACT_URL,
+  type RaxdevUnlockId,
   type UseRaxdevWalletResult,
 } from '../core/raxdevBridge';
 import { soundEngine } from '../core/soundEngine';
@@ -14,6 +15,8 @@ export interface PendingDiamondSpend {
   description: string;
   diamonds: number;
   waitLabel: string;
+  /** trajna nadgradnja: kupi se na strežniku in ostane v Google računu */
+  unlockId?: RaxdevUnlockId;
   onConfirm: () => void;
 }
 
@@ -64,11 +67,19 @@ export const RaxdevExchangeModal: React.FC<RaxdevExchangeModalProps> = ({
   const handleConfirmSpend = async () => {
     if (!pendingSpend || confirming || wallet.busy) return;
     setConfirming(true);
-    const res = await wallet.spendDiamonds(pendingSpend.diamonds, pendingSpend.onConfirm, language);
+    const res: { ok: boolean; insufficient?: boolean; signIn?: boolean; message: string } = pendingSpend.unlockId
+      ? await wallet.buyUnlock(pendingSpend.unlockId, language)
+      : await wallet.spendDiamonds(pendingSpend.diamonds, pendingSpend.onConfirm, language);
     setConfirming(false);
     if (res.insufficient) {
       soundEngine.play('miss');
       setView('insufficient');
+      return;
+    }
+    if (res.signIn) {
+      const cloud = (window as unknown as { RXCloud?: { signIn?: () => void } }).RXCloud;
+      onShowToast(res.message);
+      cloud?.signIn?.();
       return;
     }
     if (res.message) onShowToast(res.message);

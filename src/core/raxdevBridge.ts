@@ -167,6 +167,25 @@ export const DIAMOND_ITEMS: Record<RaxdevUnlockId | 'instantHarvest', DiamondIte
   },
 };
 
+/** Trajni nakupi: ime izdelka v skupni tabeli rx_shop_items. Plačilo in lastništvo zapiše strežnik v Google račun (RXShop). */
+export const SERVER_ITEMS: Record<RaxdevUnlockId, string> = {
+  extraPlot4: 'plot4',
+  extraPlot5: 'plot5',
+  goldenWateringCan: 'golden_can',
+  weatherStudio: 'weather_studio',
+  royalAuroraPack: 'royal_aurora',
+};
+
+interface RXShopApp {
+  owned: (item: string) => boolean;
+  buy: (item: string) => Promise<string>;
+  onChange: (f: () => void) => void;
+}
+function serverShop(): RXShopApp | null {
+  const s = (window as unknown as { RXShop?: { app?: (id: string) => RXShopApp } }).RXShop;
+  return s && s.app ? s.app('sproxi') : null;
+}
+
 export function isFeatureFreeUnlocked(id: RaxdevUnlockId, state: SproxiState): boolean {
   switch (id) {
     case 'extraPlot4':
@@ -398,6 +417,7 @@ export interface UseRaxdevWalletResult {
     onSuccess: () => void,
     lang: Language,
   ) => Promise<{ ok: boolean; insufficient?: boolean; message: string }>;
+  buyUnlock: (id: RaxdevUnlockId, lang: Language) => Promise<{ ok: boolean; insufficient?: boolean; signIn?: boolean; message: string }>;
   markUnlock: (id: RaxdevUnlockId) => void;
   claimGrandDiamond: (lang: Language) => Promise<{ ok: boolean; message: string }>;
 }
@@ -488,6 +508,41 @@ export function useRaxdevWallet(): UseRaxdevWalletResult {
       return next;
     });
   }, []);
+
+  // Kar je kupljeno v Google računu, velja na vsaki napravi.
+  useEffect(() => {
+    const shop = serverShop();
+    if (!shop) return;
+    const pull = () => (Object.keys(SERVER_ITEMS) as RaxdevUnlockId[]).forEach((id) => { if (shop.owned(SERVER_ITEMS[id])) markUnlock(id); });
+    pull();
+    shop.onChange(pull);
+  }, [markUnlock]);
+
+  const buyUnlock = useCallback(
+    async (id: RaxdevUnlockId, lang: Language): Promise<{ ok: boolean; insufficient?: boolean; signIn?: boolean; message: string }> => {
+      const sl = lang === 'sl';
+      const shop = serverShop();
+      if (!shop) return { ok: false, message: sl ? 'Trgovina se ni naložila. Osveži stran in poskusi znova.' : 'The shop did not load. Refresh the page and try again.' };
+      if (busyRef.current) return { ok: false, message: '' };
+      busyRef.current = true;
+      setBusy(true);
+      try {
+        const r = await shop.buy(SERVER_ITEMS[id]);
+        if (r === 'bought' || r === 'owned') {
+          markUnlock(id);
+          syncFromBridge();
+          return { ok: true, message: sl ? 'Tvoje za vedno, shranjeno v Google računu!' : 'Yours for good, saved to your Google account!' };
+        }
+        if (r === 'insufficient') return { ok: false, insufficient: true, message: '' };
+        if (r === 'signin') return { ok: false, signIn: true, message: sl ? 'Najprej se prijavi z Google, da nakup ostane tvoj za vedno.' : 'Sign in with Google first, so the purchase stays yours for good.' };
+        return { ok: false, message: sl ? 'Nakup ni potrjen. Poskusi znova, dvakrat ne plačaš nikoli.' : 'The purchase is not confirmed. Try again, you never pay twice.' };
+      } finally {
+        busyRef.current = false;
+        setBusy(false);
+      }
+    },
+    [markUnlock, syncFromBridge],
+  );
 
   const convertMrxToRx = useCallback(
     async (rxAmount: number, lang: Language): Promise<{ ok: boolean; message: string }> => {
@@ -717,6 +772,7 @@ export function useRaxdevWallet(): UseRaxdevWalletResult {
     convertMrxToRx,
     forgeRxToDiamonds,
     spendDiamonds,
+    buyUnlock,
     markUnlock,
     claimGrandDiamond,
   };

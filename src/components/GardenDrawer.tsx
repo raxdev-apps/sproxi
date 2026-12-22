@@ -115,7 +115,8 @@ export const GardenDrawer: React.FC<GardenDrawerProps> = ({
       description: sl ? meta.descSl : meta.descEn,
       diamonds: meta.diamonds,
       waitLabel: sl ? meta.waitLabelSl : meta.waitLabelEn,
-      onConfirm: () => wallet.markUnlock(id),
+      unlockId: id,
+      onConfirm: () => undefined,
     });
   };
 
