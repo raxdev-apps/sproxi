@@ -127,6 +127,7 @@ export const GardenDrawer: React.FC<GardenDrawerProps> = ({
       description: sl ? meta.descSl : meta.descEn,
       diamonds: meta.diamonds,
       waitLabel: sl ? `Počakaj (${remText})` : `Wait (${remText})`,
+      useItem: 'instant_harvest',
       onConfirm: () => onHarvestPlot(plotIndex, true),
     });
   };

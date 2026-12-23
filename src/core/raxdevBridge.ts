@@ -179,6 +179,8 @@ export const SERVER_ITEMS: Record<RaxdevUnlockId, string> = {
 interface RXShopApp {
   owned: (item: string) => boolean;
   buy: (item: string) => Promise<string>;
+  use?: (item: string) => Promise<string>;
+  used?: (item: string) => void;
   onChange: (f: () => void) => void;
 }
 function serverShop(): RXShopApp | null {
@@ -413,10 +415,10 @@ export interface UseRaxdevWalletResult {
     lang: Language,
   ) => Promise<{ ok: boolean; message: string }>;
   spendDiamonds: (
-    cost: number,
+    item: string,
     onSuccess: () => void,
     lang: Language,
-  ) => Promise<{ ok: boolean; insufficient?: boolean; message: string }>;
+  ) => Promise<{ ok: boolean; insufficient?: boolean; signIn?: boolean; message: string }>;
   buyUnlock: (id: RaxdevUnlockId, lang: Language) => Promise<{ ok: boolean; insufficient?: boolean; signIn?: boolean; message: string }>;
   markUnlock: (id: RaxdevUnlockId) => void;
   claimGrandDiamond: (lang: Language) => Promise<{ ok: boolean; message: string }>;
@@ -669,46 +671,26 @@ export function useRaxdevWallet(): UseRaxdevWalletResult {
     [syncFromBridge],
   );
 
+  /** Enkratna poraba: strežnik odšteje v enem koraku. Če povezava pade, se isti nakup nikoli ne plača dvakrat. */
   const spendDiamonds = useCallback(
-    async (
-      cost: number,
-      onSuccess: () => void,
-      lang: Language,
-    ): Promise<{ ok: boolean; insufficient?: boolean; message: string }> => {
+    async (item: string, onSuccess: () => void, lang: Language): Promise<{ ok: boolean; insufficient?: boolean; signIn?: boolean; message: string }> => {
       const sl = lang === 'sl';
-      const bridge = window.RAXDEV_BRIDGE;
-      if (!bridge) {
-        return {
-          ok: false,
-          message: sl ? 'RAXDEV denarnica se še nalaga.' : 'RAXDEV wallet is still connecting.',
-        };
-      }
+      const shop = serverShop();
+      if (!shop?.use || !shop.used) return { ok: false, message: sl ? 'Trgovina se ni naložila. Osveži stran in poskusi znova.' : 'The shop did not load. Refresh the page and try again.' };
       if (busyRef.current) return { ok: false, message: '' };
-
-      const currentDiamonds = Number(bridge.getState?.()?.raxDiamonds ?? 0);
-      if (currentDiamonds < cost) {
-        return {
-          ok: false,
-          insufficient: true,
-          message: sl ? 'Premalo diamantov.' : 'Not enough diamonds.',
-        };
-      }
-
       busyRef.current = true;
       setBusy(true);
       try {
-        await Promise.resolve(bridge.addDelta({ raxDiamonds: -cost }));
-        onSuccess();
-        syncFromBridge();
-        return {
-          ok: true,
-          message: sl ? `Porabljeno ${cost} 💎 — odklenjeno!` : `Spent ${cost} 💎 — unlocked!`,
-        };
-      } catch {
-        return {
-          ok: false,
-          message: sl ? 'Poraba ni uspela. Poskusi znova.' : 'Purchase failed. Please try again.',
-        };
+        const r = await shop.use(item);
+        if (r === 'spent') {
+          onSuccess();
+          shop.used(item);
+          syncFromBridge();
+          return { ok: true, message: sl ? 'Opravljeno!' : 'Done!' };
+        }
+        if (r === 'insufficient') return { ok: false, insufficient: true, message: '' };
+        if (r === 'signin') return { ok: false, signIn: true, message: sl ? 'Prijavi se z Google, da lahko uporabiš diamante.' : 'Sign in with Google to use your diamonds.' };
+        return { ok: false, message: sl ? 'Nakup ni potrjen. Poskusi znova, dvakrat ne plačaš nikoli.' : 'The purchase is not confirmed. Try again, you never pay twice.' };
       } finally {
         busyRef.current = false;
         setBusy(false);

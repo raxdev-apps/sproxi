@@ -17,6 +17,8 @@ export interface PendingDiamondSpend {
   waitLabel: string;
   /** trajna nadgradnja: kupi se na strežniku in ostane v Google računu */
   unlockId?: RaxdevUnlockId;
+  /** enkratna poraba: ime izdelka v rx_shop_items (spend = true) */
+  useItem?: string;
   onConfirm: () => void;
 }
 
@@ -69,7 +71,7 @@ export const RaxdevExchangeModal: React.FC<RaxdevExchangeModalProps> = ({
     setConfirming(true);
     const res: { ok: boolean; insufficient?: boolean; signIn?: boolean; message: string } = pendingSpend.unlockId
       ? await wallet.buyUnlock(pendingSpend.unlockId, language)
-      : await wallet.spendDiamonds(pendingSpend.diamonds, pendingSpend.onConfirm, language);
+      : await wallet.spendDiamonds(pendingSpend.useItem ?? '', pendingSpend.onConfirm, language);
     setConfirming(false);
     if (res.insufficient) {
       soundEngine.play('miss');
