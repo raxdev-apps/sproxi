@@ -593,7 +593,7 @@ export default function App() {
         );
         return;
       }
-      if (wallet.raxDiamonds < spend.diamonds) {
+      if (spend.rx ? wallet.rxCoins < spend.rx : wallet.raxDiamonds < spend.diamonds) {
         soundEngine.play('miss');
         setRaxModal({ mode: 'insufficient', pendingSpend: spend });
       } else {

@@ -31,6 +31,8 @@ export interface RXCloudApi {
     describe?: (snap: Record<string, string>) => string;
   }) => void;
   economy?: () => void;
+  /** pravi napredek: minute igranja štejejo tudi po dveh urah */
+  progress?: () => void;
 }
 
 declare global {
@@ -60,12 +62,21 @@ export const RAXDEV_CLOUD_KEYS = [
 
 export const RAXDEV_CONTACT_URL = 'https://raxdev-apps.github.io/#kontakt';
 export const MRX_PER_RX = 1000;
-export const MAX_RX_PER_DAY = 15;
+/** Iz lastnih mRX te igre (20.000 na dan). Minute igranja nagradi RXHQ, zato tu ni več potrebno. */
+export const MAX_RX_PER_DAY = 20;
+const RX_DAY_KEY = 'sproxi_rx_day_v1';
+const rxDay = () => new Date().toLocaleDateString('sv-SE');
+export function rxUsedToday(): number {
+  try { const d = JSON.parse(localStorage.getItem(RX_DAY_KEY) || '{}'); return d.d === rxDay() ? Number(d.n) || 0 : 0; } catch { return 0; }
+}
+function countRx(n: number) {
+  try { localStorage.setItem(RX_DAY_KEY, JSON.stringify({ d: rxDay(), n: rxUsedToday() + n })); } catch { /* zasebno okno */ }
+}
 
 export const FORGE_BUNDLES: { rx: number; diamonds: number; badgeSl?: string; badgeEn?: string }[] = [
-  { rx: 10, diamonds: 1 },
-  { rx: 45, diamonds: 5, badgeSl: '-10 % RX', badgeEn: '-10% RX' },
-  { rx: 85, diamonds: 10, badgeSl: '-15 % RX', badgeEn: '-15% RX' },
+  { rx: 100, diamonds: 1 },
+  { rx: 500, diamonds: 5 },
+  { rx: 1000, diamonds: 10 },
 ];
 
 export type RaxdevUnlockId =
@@ -96,6 +107,8 @@ export const DEFAULT_UNLOCKS: RaxdevUnlocksState = {
 export interface DiamondItemMeta {
   id: RaxdevUnlockId | 'instantHarvest';
   diamonds: number;
+  /** enkratna poraba se plača z RX */
+  rx?: number;
   titleSl: string;
   titleEn: string;
   descSl: string;
@@ -107,7 +120,8 @@ export interface DiamondItemMeta {
 export const DIAMOND_ITEMS: Record<RaxdevUnlockId | 'instantHarvest', DiamondItemMeta> = {
   instantHarvest: {
     id: 'instantHarvest',
-    diamonds: 1,
+    diamonds: 0,
+    rx: 100,
     titleSl: 'Takojšnja žetev gredice',
     titleEn: 'Instant Garden Harvest',
     descSl: 'Preskoči preostali čas rasti in takoj poberi pridelek + mRX.',
@@ -117,7 +131,7 @@ export const DIAMOND_ITEMS: Record<RaxdevUnlockId | 'instantHarvest', DiamondIte
   },
   extraPlot4: {
     id: 'extraPlot4',
-    diamonds: 4,
+    diamonds: 40,
     titleSl: '4. gredica na vrtičku',
     titleEn: '4th Garden Planter Slot',
     descSl: 'Trajno dodatno mesto za sajenje jagod, mete ali medenih cvetov.',
@@ -127,7 +141,7 @@ export const DIAMOND_ITEMS: Record<RaxdevUnlockId | 'instantHarvest', DiamondIte
   },
   extraPlot5: {
     id: 'extraPlot5',
-    diamonds: 6,
+    diamonds: 60,
     titleSl: '5. gredica na vrtičku',
     titleEn: '5th Garden Planter Slot',
     descSl: 'Največji zeliščni vrtiček s 5 gredicami hkrati.',
@@ -137,7 +151,7 @@ export const DIAMOND_ITEMS: Record<RaxdevUnlockId | 'instantHarvest', DiamondIte
   },
   weatherStudio: {
     id: 'weatherStudio',
-    diamonds: 5,
+    diamonds: 50,
     titleSl: 'Čarobno vreme in letni časi',
     titleEn: 'Live Weather & Seasons Studio',
     descSl: 'Ročno preklapljanje med dežjem, pomladnimi cvetovi, jesenskim listjem in snegom kadarkoli.',
@@ -147,7 +161,7 @@ export const DIAMOND_ITEMS: Record<RaxdevUnlockId | 'instantHarvest', DiamondIte
   },
   goldenWateringCan: {
     id: 'goldenWateringCan',
-    diamonds: 8,
+    diamonds: 80,
     titleSl: 'Zlata zalivalka (2× rast)',
     titleEn: 'Golden Watering Can (2× Growth)',
     descSl: 'Trajna nadgradnja: vsi pridelki na vrtu rastejo dvakrat hitreje.',
@@ -157,7 +171,7 @@ export const DIAMOND_ITEMS: Record<RaxdevUnlockId | 'instantHarvest', DiamondIte
   },
   royalAuroraPack: {
     id: 'royalAuroraPack',
-    diamonds: 12,
+    diamonds: 120,
     titleSl: 'Severni sij avra & 18-slikovni album',
     titleEn: 'Aurora Heart Aura & 18-Photo Album',
     descSl: 'Posebna prelivajoča avra srca za Kalčka + razširjen Polaroid album (18 namesto 6 slik).',
@@ -180,6 +194,7 @@ interface RXShopApp {
   owned: (item: string) => boolean;
   buy: (item: string) => Promise<string>;
   use?: (item: string) => Promise<string>;
+  reward?: (key: string) => Promise<string>;
   used?: (item: string) => void;
   onChange: (f: () => void) => void;
 }
@@ -447,13 +462,7 @@ export function useRaxdevWallet(): UseRaxdevWalletResult {
       setRxCoins(Math.max(0, Math.floor(Number(st.rxCoins ?? 0))));
       setRaxDiamonds(Math.max(0, Math.floor(Number(st.raxDiamonds ?? 0))));
       const limits = b.getWalletLimits?.();
-      if (limits && typeof limits.rxLeftToday === 'number') {
-        setRxLeftToday(Math.max(0, Math.floor(limits.rxLeftToday)));
-      } else if (limits && limits.rxLeftToday === null) {
-        setRxLeftToday(null);
-      } else {
-        setRxLeftToday(null);
-      }
+      setRxLeftToday(Math.max(0, Math.min(Number(limits?.rxLeftToday ?? MAX_RX_PER_DAY), MAX_RX_PER_DAY - rxUsedToday())));
     } catch {
       // Keep previous safe values
     }
@@ -495,6 +504,7 @@ export function useRaxdevWallet(): UseRaxdevWalletResult {
   const addMrx = useCallback((amount: number) => {
     const delta = Math.max(0, Math.round(amount));
     if (delta <= 0) return;
+    window.RXCloud?.progress?.();
     setMrx((prev) => {
       const next = prev + delta;
       saveMrx(next);
@@ -562,7 +572,7 @@ export function useRaxdevWallet(): UseRaxdevWalletResult {
 
       // Check daily RX limit via bridge.getWalletLimits()?.rxLeftToday (null = unlimited)
       const limits = bridge.getWalletLimits?.();
-      const leftToday = limits?.rxLeftToday ?? null;
+      const leftToday = Math.min(limits?.rxLeftToday ?? MAX_RX_PER_DAY, MAX_RX_PER_DAY - rxUsedToday());
       if (leftToday !== null && count > leftToday) {
         return {
           ok: false,
@@ -592,6 +602,7 @@ export function useRaxdevWallet(): UseRaxdevWalletResult {
         saveMrx(nextMrx);
 
         await Promise.resolve(bridge.addDelta({ rxCoins: count }));
+        countRx(count);
         syncFromBridge();
         return {
           ok: true,
@@ -699,7 +710,7 @@ export function useRaxdevWallet(): UseRaxdevWalletResult {
     [syncFromBridge],
   );
 
-  // One-time grand achievement (+1 💎 max, never for normal gameplay)
+  // One-time grand achievement (+10 💎 max, never for normal gameplay)
   const claimGrandDiamond = useCallback(
     async (lang: Language): Promise<{ ok: boolean; message: string }> => {
       const sl = lang === 'sl';
@@ -718,16 +729,19 @@ export function useRaxdevWallet(): UseRaxdevWalletResult {
       busyRef.current = true;
       setBusy(true);
       try {
+        // znesek in enkratnost drži strežnik (rx_reward)
+        const r = (await serverShop()?.reward?.('odrasel')) ?? 'error';
+        if (r === 'signin') return { ok: false, message: sl ? 'Prijavi se z Google, da dobiš diamante.' : 'Sign in with Google to get your diamonds.' };
+        if (r !== 'given' && r !== 'already') return { ok: false, message: sl ? 'Prevzem ni uspel. Poskusi znova.' : 'Claim failed. Please try again.' };
         const next = { ...unlocks, grandDiamondClaimed: true };
         saveUnlocks(next);
         setUnlocks(next);
-        await Promise.resolve(bridge.addDelta({ raxDiamonds: 1 }));
         syncFromBridge();
         return {
           ok: true,
           message: sl
-            ? 'Veliki enkratni dosežek! Prejel si +1 💎!'
-            : 'Grand one-time milestone! You received +1 💎!',
+            ? 'Veliki enkratni dosežek! Prejel si +10 💎!'
+            : 'Grand one-time milestone! You received +10 💎!',
         };
       } catch {
         return {

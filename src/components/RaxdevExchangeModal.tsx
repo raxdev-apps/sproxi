@@ -14,6 +14,8 @@ export interface PendingDiamondSpend {
   title: string;
   description: string;
   diamonds: number;
+  /** cena v RX, če je namesto diamantov */
+  rx?: number;
   waitLabel: string;
   /** trajna nadgradnja: kupi se na strežniku in ostane v Google računu */
   unlockId?: RaxdevUnlockId;
@@ -40,6 +42,8 @@ export const RaxdevExchangeModal: React.FC<RaxdevExchangeModalProps> = ({
   onClose,
 }) => {
   const sl = language === 'sl';
+  const price = pendingSpend ? (pendingSpend.rx ? `${pendingSpend.rx} RX` : `${pendingSpend.diamonds} 💎`) : '';
+  const have = pendingSpend?.rx ? `${wallet.rxCoins} RX` : `${wallet.raxDiamonds} 💎`;
   const [view, setView] = useState<'exchange' | 'insufficient' | 'confirm'>(initialMode);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -165,7 +169,7 @@ export const RaxdevExchangeModal: React.FC<RaxdevExchangeModalProps> = ({
               <div className="mt-3 flex items-center justify-between rounded-xl bg-[#FAF6EE] px-3 py-2 text-xs">
                 <span className="text-[#736255]">{sl ? 'Cena pospeška / dodatka:' : 'Cost:'}</span>
                 <span className="font-mono-num font-bold text-[#3A7BBF]">
-                  {pendingSpend.diamonds} 💎
+                  {price}
                 </span>
               </div>
             </div>
@@ -183,8 +187,8 @@ export const RaxdevExchangeModal: React.FC<RaxdevExchangeModalProps> = ({
                     ? 'Shranjujem...'
                     : 'Saving...'
                   : sl
-                    ? `Potrdi porabo ${pendingSpend.diamonds} 💎`
-                    : `Confirm spending ${pendingSpend.diamonds} 💎`}
+                    ? `Potrdi porabo ${price}`
+                    : `Confirm spending ${price}`}
               </button>
               <button
                 type="button"
@@ -206,8 +210,8 @@ export const RaxdevExchangeModal: React.FC<RaxdevExchangeModalProps> = ({
               <p className="mt-2 text-xs leading-relaxed text-[#3A2D24]">
                 {pendingSpend
                   ? sl
-                    ? `Za »${pendingSpend.title}« potrebuješ ${pendingSpend.diamonds} 💎 (trenutno imaš ${wallet.raxDiamonds} 💎).`
-                    : `You need ${pendingSpend.diamonds} 💎 for "${pendingSpend.title}" (current balance: ${wallet.raxDiamonds} 💎).`
+                    ? `Za »${pendingSpend.title}« potrebuješ ${price} (trenutno imaš ${have}).`
+                    : `You need ${price} for "${pendingSpend.title}" (current balance: ${have}).`
                   : sl
                     ? 'Nimaš dovolj 💎 diamantov za to nadgradnjo. Izberi eno izmed treh možnosti:'
                     : 'You do not have enough 💎 diamonds. Choose one of the three options:'}

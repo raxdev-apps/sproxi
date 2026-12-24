@@ -105,7 +105,7 @@ export const GardenDrawer: React.FC<GardenDrawerProps> = ({
     ([, qty]) => qty > 0,
   );
 
-  // Grand 1-time achievement (+1 💎 max ever): Adult stage (Lvl 31) OR all 8 milestone badges claimed
+  // Grand 1-time achievement (+10 💎 max ever): Adult stage (Lvl 31) OR all 8 milestone badges claimed
   const grandEligible = state.level >= 31 || state.claimedBadges.length >= 8;
 
   const requestUnlock = (id: RaxdevUnlockId) => {
@@ -126,6 +126,7 @@ export const GardenDrawer: React.FC<GardenDrawerProps> = ({
       title: sl ? meta.titleSl : meta.titleEn,
       description: sl ? meta.descSl : meta.descEn,
       diamonds: meta.diamonds,
+      rx: meta.rx,
       waitLabel: sl ? `Počakaj (${remText})` : `Wait (${remText})`,
       useItem: 'instant_harvest',
       onConfirm: () => onHarvestPlot(plotIndex, true),
@@ -366,7 +367,7 @@ export const GardenDrawer: React.FC<GardenDrawerProps> = ({
                     />
                   </div>
 
-                  {/* Action row: Harvest OR Two-Path (Water/Wait vs 1 💎) */}
+                  {/* Action row: Harvest OR Two-Path (Water/Wait vs RX) */}
                   <div className="mt-3 flex flex-wrap items-center gap-1.5">
                     {ready ? (
                       <button
@@ -399,7 +400,7 @@ export const GardenDrawer: React.FC<GardenDrawerProps> = ({
                           className="ml-auto flex min-h-[34px] items-center gap-1 rounded-xl bg-[#3A2D24] px-2.5 text-[11px] font-semibold text-[#FFFDF8] hover:bg-[#524034] disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap"
                         >
                           <Gem className="h-3 w-3 text-[#7DD3FC]" />
-                          {sl ? 'Uporabi 1 💎' : 'Use 1 💎'}
+                          {sl ? `Uporabi ${DIAMOND_ITEMS.instantHarvest.rx} RX` : `Use ${DIAMOND_ITEMS.instantHarvest.rx} RX`}
                         </button>
                       </>
                     )}
@@ -596,20 +597,20 @@ export const GardenDrawer: React.FC<GardenDrawerProps> = ({
             )}
           </div>
 
-          {/* One-time Grand Milestone (+1 💎 max ever) */}
+          {/* One-time Grand Milestone (+10 💎 max ever) */}
           <div className="rounded-2xl border border-[#3A7BBF]/25 bg-[#F2F8FD] p-4">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Trophy className="h-4 w-4 text-[#3A7BBF]" />
                 <h3 className="font-display text-sm font-bold text-[#3A2D24]">
-                  {sl ? 'Veliki enkratni mejnik (+1 💎)' : 'Grand One-Time Milestone (+1 💎)'}
+                  {sl ? 'Veliki enkratni mejnik (+10 💎)' : 'Grand One-Time Milestone (+10 💎)'}
                 </h3>
               </div>
             </div>
             <p className="mt-1 text-xs text-[#544438]">
               {sl
-                ? 'Vzgoji Kalčka do odrasle stopnje (St. 31) ali odkleni vseh 8 dosežkov v dnevniku za enkratno nagrado +1 💎.'
-                : 'Raise Kalček to Adult stage (Lvl 31) or unlock all 8 Journal badges for a single one-time +1 💎 reward.'}
+                ? 'Vzgoji Kalčka do odrasle stopnje (St. 31) ali odkleni vseh 8 dosežkov v dnevniku za enkratno nagrado +10 💎.'
+                : 'Raise Kalček to Adult stage (Lvl 31) or unlock all 8 Journal badges for a single one-time +10 💎 reward.'}
             </p>
             <div className="mt-2.5 flex items-center justify-between gap-2">
               <span className="font-mono-num text-xs font-semibold text-[#3A7BBF]">
@@ -628,7 +629,7 @@ export const GardenDrawer: React.FC<GardenDrawerProps> = ({
                   onClick={onClaimGrandDiamond}
                   className="min-h-[36px] rounded-xl bg-[#3A7BBF] px-3.5 text-xs font-semibold text-white hover:bg-[#2E66A1] disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap"
                 >
-                  {sl ? 'Prevzemi +1 💎' : 'Claim +1 💎'}
+                  {sl ? 'Prevzemi +10 💎' : 'Claim +10 💎'}
                 </button>
               )}
             </div>
