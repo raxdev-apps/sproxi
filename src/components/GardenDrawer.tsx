@@ -1,3 +1,4 @@
+import { Zn } from './Zn';
 import React, { useEffect, useState } from 'react';
 import {
   Check,
@@ -5,7 +6,6 @@ import {
   CloudRain,
   Droplets,
   Flower2,
-  Gem,
   Leaf,
   Lock,
   Snowflake,
@@ -155,11 +155,11 @@ export const GardenDrawer: React.FC<GardenDrawerProps> = ({
       {/* Compact uniform RAXDEV bar */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#3A2D24]/10 bg-[#FAF6EE] px-3.5 py-2.5">
         <div className="font-mono-num flex items-center gap-1.5 text-xs font-bold text-[#3A2D24]">
-          <span>{wallet.mrx.toLocaleString(sl ? 'sl-SI' : 'en-US')} mRX</span>
+          <span><Zn t={`${wallet.mrx.toLocaleString(sl ? 'sl-SI' : 'en-US')} mRX`} /></span>
           <span className="text-[#99897C]">·</span>
-          <span>{wallet.bridgeReady ? wallet.rxCoins : '—'} RX</span>
+          <span><Zn t={`${wallet.bridgeReady ? wallet.rxCoins : '—'} RX`} /></span>
           <span className="text-[#99897C]">·</span>
-          <span className="text-[#3A7BBF]">{wallet.bridgeReady ? wallet.raxDiamonds : '—'} 💎</span>
+          <span className="text-[#3A7BBF]"><Zn t={`${wallet.bridgeReady ? wallet.raxDiamonds : '—'} 💎`} /></span>
         </div>
         <button
           type="button"
@@ -247,7 +247,7 @@ export const GardenDrawer: React.FC<GardenDrawerProps> = ({
                       {sl ? crop.nameSl : crop.nameEn}
                     </span>
                     <span className="font-mono-num text-[10px] font-medium text-[#736255]">
-                      {mins} min · +{crop.mrxReward} mRX
+                      <Zn t={`${mins} min · +${crop.mrxReward} mRX`} />
                     </span>
                   </button>
                 );
@@ -291,8 +291,7 @@ export const GardenDrawer: React.FC<GardenDrawerProps> = ({
                         onClick={() => requestUnlock(unlockId)}
                         className="flex min-h-[34px] items-center gap-1 rounded-xl bg-[#3A2D24] px-3 text-[11px] font-semibold text-[#FFFDF8] hover:bg-[#524034] disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap"
                       >
-                        <Gem className="h-3.5 w-3.5 text-[#7DD3FC]" />
-                        {sl ? `Uporabi ${meta.diamonds} 💎` : `Use ${meta.diamonds} 💎`}
+                        <Zn t={sl ? `Uporabi ${meta.diamonds} 💎` : `Use ${meta.diamonds} 💎`} />
                       </button>
                     </div>
                   </div>
@@ -355,7 +354,7 @@ export const GardenDrawer: React.FC<GardenDrawerProps> = ({
                       </div>
                     </div>
                     <span className="font-mono-num text-xs font-bold text-[#5A8738]">
-                      +{crop.mrxReward} mRX
+                      <Zn t={`+${crop.mrxReward} mRX`} />
                     </span>
                   </div>
 
@@ -399,8 +398,7 @@ export const GardenDrawer: React.FC<GardenDrawerProps> = ({
                           onClick={() => requestInstantHarvest(plot.index, remStr)}
                           className="ml-auto flex min-h-[34px] items-center gap-1 rounded-xl bg-[#3A2D24] px-2.5 text-[11px] font-semibold text-[#FFFDF8] hover:bg-[#524034] disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap"
                         >
-                          <Gem className="h-3 w-3 text-[#7DD3FC]" />
-                          {sl ? `Uporabi ${DIAMOND_ITEMS.instantHarvest.rx} RX` : `Use ${DIAMOND_ITEMS.instantHarvest.rx} RX`}
+                          <Zn t={sl ? `Uporabi ${DIAMOND_ITEMS.instantHarvest.rx} RX` : `Use ${DIAMOND_ITEMS.instantHarvest.rx} RX`} />
                         </button>
                       </>
                     )}
@@ -442,10 +440,9 @@ export const GardenDrawer: React.FC<GardenDrawerProps> = ({
                   onClick={() => requestUnlock('goldenWateringCan')}
                   className="flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#3A2D24] px-3.5 text-xs font-semibold text-[#FFFDF8] hover:bg-[#524034] disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap"
                 >
-                  <Gem className="h-3.5 w-3.5 text-[#7DD3FC]" />
-                  {sl
+                  <Zn t={sl
                     ? `Uporabi ${DIAMOND_ITEMS.goldenWateringCan.diamonds} 💎`
-                    : `Use ${DIAMOND_ITEMS.goldenWateringCan.diamonds} 💎`}
+                    : `Use ${DIAMOND_ITEMS.goldenWateringCan.diamonds} 💎`} />
                 </button>
               </div>
             )}
@@ -534,10 +531,9 @@ export const GardenDrawer: React.FC<GardenDrawerProps> = ({
                   onClick={() => requestUnlock('weatherStudio')}
                   className="flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#3A2D24] px-3.5 text-xs font-semibold text-[#FFFDF8] hover:bg-[#524034] disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap"
                 >
-                  <Gem className="h-3.5 w-3.5 text-[#7DD3FC]" />
-                  {sl
+                  <Zn t={sl
                     ? `Uporabi ${DIAMOND_ITEMS.weatherStudio.diamonds} 💎`
-                    : `Use ${DIAMOND_ITEMS.weatherStudio.diamonds} 💎`}
+                    : `Use ${DIAMOND_ITEMS.weatherStudio.diamonds} 💎`} />
                 </button>
               </div>
             )}
@@ -588,10 +584,9 @@ export const GardenDrawer: React.FC<GardenDrawerProps> = ({
                   onClick={() => requestUnlock('royalAuroraPack')}
                   className="flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#3A2D24] px-3.5 text-xs font-semibold text-[#FFFDF8] hover:bg-[#524034] disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap"
                 >
-                  <Gem className="h-3.5 w-3.5 text-[#7DD3FC]" />
-                  {sl
+                  <Zn t={sl
                     ? `Uporabi ${DIAMOND_ITEMS.royalAuroraPack.diamonds} 💎`
-                    : `Use ${DIAMOND_ITEMS.royalAuroraPack.diamonds} 💎`}
+                    : `Use ${DIAMOND_ITEMS.royalAuroraPack.diamonds} 💎`} />
                 </button>
               </div>
             )}
@@ -603,14 +598,14 @@ export const GardenDrawer: React.FC<GardenDrawerProps> = ({
               <div className="flex items-center gap-2">
                 <Trophy className="h-4 w-4 text-[#3A7BBF]" />
                 <h3 className="font-display text-sm font-bold text-[#3A2D24]">
-                  {sl ? 'Veliki enkratni mejnik (+10 💎)' : 'Grand One-Time Milestone (+10 💎)'}
+                  <Zn t={sl ? 'Veliki enkratni mejnik (+10 💎)' : 'Grand One-Time Milestone (+10 💎)'} />
                 </h3>
               </div>
             </div>
             <p className="mt-1 text-xs text-[#544438]">
-              {sl
+              <Zn t={sl
                 ? 'Vzgoji Kalčka do odrasle stopnje (St. 31) ali odkleni vseh 8 dosežkov v dnevniku za enkratno nagrado +10 💎.'
-                : 'Raise Kalček to Adult stage (Lvl 31) or unlock all 8 Journal badges for a single one-time +10 💎 reward.'}
+                : 'Raise Kalček to Adult stage (Lvl 31) or unlock all 8 Journal badges for a single one-time +10 💎 reward.'} />
             </p>
             <div className="mt-2.5 flex items-center justify-between gap-2">
               <span className="font-mono-num text-xs font-semibold text-[#3A7BBF]">
@@ -629,7 +624,7 @@ export const GardenDrawer: React.FC<GardenDrawerProps> = ({
                   onClick={onClaimGrandDiamond}
                   className="min-h-[36px] rounded-xl bg-[#3A7BBF] px-3.5 text-xs font-semibold text-white hover:bg-[#2E66A1] disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap"
                 >
-                  {sl ? 'Prevzemi +10 💎' : 'Claim +10 💎'}
+                  <Zn t={sl ? 'Prevzemi +10 💎' : 'Claim +10 💎'} />
                 </button>
               )}
             </div>

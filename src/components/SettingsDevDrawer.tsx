@@ -1,3 +1,4 @@
+import { Zn } from './Zn';
 import React, { useRef, useState } from 'react';
 import { Box, Download, RotateCcw, Upload, Volume2, VolumeX, Wrench } from 'lucide-react';
 import { getT } from '../core/i18n';
@@ -364,7 +365,7 @@ export const SettingsDevDrawer: React.FC<SettingsDevDrawerProps> = ({
                 onClick={onDevAddMrx}
                 className="min-h-[38px] rounded-xl bg-white px-3 text-xs font-semibold text-[#3C6120] shadow-2xs hover:bg-[#FAF6EE]"
               >
-                +500 mRX
+                <Zn t="+500 mRX" />
               </button>
             )}
             <button

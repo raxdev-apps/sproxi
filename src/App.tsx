@@ -1,3 +1,4 @@
+import { Zn } from './components/Zn';
 import React, { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -1428,7 +1429,7 @@ export default function App() {
               className={`font-mono-num flex h-[42px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-2xl border px-2 text-[11px] tracking-tight sm:px-3 sm:text-xs sm:tracking-normal font-bold shadow-sm transition-colors hover:border-[#6B9B42] whitespace-nowrap ${surfaceCls}`}
             >
               <span className="truncate">
-                {formatRaxdevBar(wallet.mrx, wallet.rxCoins, wallet.raxDiamonds, wallet.bridgeReady)}
+                <Zn t={formatRaxdevBar(wallet.mrx, wallet.rxCoins, wallet.raxDiamonds, wallet.bridgeReady)} />
               </span>
             </button>
             <button
@@ -1448,9 +1449,9 @@ export default function App() {
                 className={`animate-pop-in absolute left-0 top-[48px] z-30 flex items-center gap-2 sm:left-auto sm:right-0 rounded-2xl border px-3 py-2 text-xs shadow-lg whitespace-nowrap ${surfaceCls}`}
               >
                 <span className="font-medium">
-                  {state.language === 'sl'
+                  <Zn t={state.language === 'sl'
                     ? 'Kako delujejo mRX · RX · 💎?'
-                    : 'How do mRX · RX · 💎 work?'}
+                    : 'How do mRX · RX · 💎 work?'} />
                 </span>
                 <button
                   type="button"
@@ -1805,7 +1806,7 @@ export default function App() {
                     }`}
                   >
                     <Coins className="h-4 w-4 text-[#E6A92E]" />
-                    <span>{state.language === 'sl' ? 'Kako delujejo mRX, RX in 💎' : 'How mRX, RX and 💎 work'}</span>
+                    <span><Zn t={state.language === 'sl' ? 'Kako delujejo mRX, RX in 💎' : 'How mRX, RX and 💎 work'} /></span>
                   </button>
 
                   <button

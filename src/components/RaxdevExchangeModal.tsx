@@ -1,3 +1,4 @@
+import { Zn, ZnSlika } from './Zn';
 import React, { useState } from 'react';
 import { ArrowRight, Clock, ExternalLink, Gem, RefreshCw, ShieldCheck, Sparkles, X } from 'lucide-react';
 import {
@@ -105,7 +106,7 @@ export const RaxdevExchangeModal: React.FC<RaxdevExchangeModalProps> = ({
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="font-display text-lg font-bold tracking-tight">
-              {view === 'insufficient'
+              <Zn t={view === 'insufficient'
                 ? sl
                   ? 'Premalo diamantov'
                   : 'Not Enough Diamonds'
@@ -115,16 +116,16 @@ export const RaxdevExchangeModal: React.FC<RaxdevExchangeModalProps> = ({
                     : 'Confirm 💎 Use'
                   : sl
                     ? 'RAXDEV Menjalnica'
-                    : 'RAXDEV Exchange'}
+                    : 'RAXDEV Exchange'} />
             </h2>
             {/* Uniform currency display: mRX · RX · 💎 + shared economy button */}
             <div className="mt-1 flex items-center gap-1.5">
               <div className="font-mono-num inline-flex flex-wrap items-center gap-1.5 rounded-xl bg-[#F4EFE4] px-2.5 py-1 text-xs font-bold text-[#3A2D24]">
-                <span>{wallet.mrx.toLocaleString(sl ? 'sl-SI' : 'en-US')} mRX</span>
+                <span><Zn t={`${wallet.mrx.toLocaleString(sl ? 'sl-SI' : 'en-US')} mRX`} /></span>
                 <span className="text-[#99897C]">·</span>
-                <span>{wallet.bridgeReady ? wallet.rxCoins : '—'} RX</span>
+                <span><Zn t={`${wallet.bridgeReady ? wallet.rxCoins : '—'} RX`} /></span>
                 <span className="text-[#99897C]">·</span>
-                <span className="text-[#3A7BBF]">{wallet.bridgeReady ? wallet.raxDiamonds : '—'} 💎</span>
+                <span className="text-[#3A7BBF]"><Zn t={`${wallet.bridgeReady ? wallet.raxDiamonds : '—'} 💎`} /></span>
               </div>
               <button
                 type="button"
@@ -149,9 +150,9 @@ export const RaxdevExchangeModal: React.FC<RaxdevExchangeModalProps> = ({
         {/* Bridge waiting notice */}
         {!wallet.bridgeReady && (
           <div className="mt-3 rounded-2xl border border-[#D99B26]/35 bg-[#FFF8E6] px-3.5 py-2.5 text-xs font-medium text-[#7A540E]">
-            {sl
+            <Zn t={sl
               ? 'Povezovanje z RAXDEV denarnico (RAXDEV_BRIDGE)... Gumba za RX in 💎 sta začasno onemogočena, mRX in vse funkcije aplikacije pa delujejo normalno.'
-              : 'Connecting to RAXDEV wallet (RAXDEV_BRIDGE)... RX and 💎 buttons are temporarily disabled while mRX and all app features keep working.'}
+              : 'Connecting to RAXDEV wallet (RAXDEV_BRIDGE)... RX and 💎 buttons are temporarily disabled while mRX and all app features keep working.'} />
           </div>
         )}
 
@@ -169,7 +170,7 @@ export const RaxdevExchangeModal: React.FC<RaxdevExchangeModalProps> = ({
               <div className="mt-3 flex items-center justify-between rounded-xl bg-[#FAF6EE] px-3 py-2 text-xs">
                 <span className="text-[#736255]">{sl ? 'Cena pospeška / dodatka:' : 'Cost:'}</span>
                 <span className="font-mono-num font-bold text-[#3A7BBF]">
-                  {price}
+                  <Zn t={price} />
                 </span>
               </div>
             </div>
@@ -182,13 +183,13 @@ export const RaxdevExchangeModal: React.FC<RaxdevExchangeModalProps> = ({
                 className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl bg-[#3A2D24] px-4 text-sm font-semibold text-[#FFFDF8] hover:bg-[#524034] disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <ShieldCheck className="h-4 w-4 text-[#7DD3FC]" />
-                {confirming
+                <Zn t={confirming
                   ? sl
                     ? 'Shranjujem...'
                     : 'Saving...'
                   : sl
                     ? `Potrdi porabo ${price}`
-                    : `Confirm spending ${price}`}
+                    : `Confirm spending ${price}`} />
               </button>
               <button
                 type="button"
@@ -206,15 +207,15 @@ export const RaxdevExchangeModal: React.FC<RaxdevExchangeModalProps> = ({
         {view === 'insufficient' && (
           <div className="mt-4 space-y-3.5">
             <div className="rounded-2xl border border-[#3A7BBF]/25 bg-[#F2F8FD] p-4 text-center">
-              <Gem className="mx-auto h-8 w-8 text-[#3A7BBF]" />
+              <ZnSlika k="dia" px={56} />
               <p className="mt-2 text-xs leading-relaxed text-[#3A2D24]">
-                {pendingSpend
+                <Zn t={pendingSpend
                   ? sl
                     ? `Za »${pendingSpend.title}« potrebuješ ${price} (trenutno imaš ${have}).`
                     : `You need ${price} for "${pendingSpend.title}" (current balance: ${have}).`
                   : sl
                     ? 'Nimaš dovolj 💎 diamantov za to nadgradnjo. Izberi eno izmed treh možnosti:'
-                    : 'You do not have enough 💎 diamonds. Choose one of the three options:'}
+                    : 'You do not have enough 💎 diamonds. Choose one of the three options:'} />
               </p>
             </div>
 
@@ -231,7 +232,7 @@ export const RaxdevExchangeModal: React.FC<RaxdevExchangeModalProps> = ({
                 <RefreshCw className="h-4 w-4" />
                 <span>{sl ? 'Menjalnica' : 'Exchange'}</span>
               </span>
-              <span className="font-mono-num text-xs opacity-90">mRX → RX → 💎</span>
+              <span className="font-mono-num text-xs opacity-90"><Zn t="mRX → RX → 💎" /></span>
             </button>
 
             {/* Option 2: Kupi diamante (external link in new tab, zero euro prices, zero payment forms) */}
@@ -243,7 +244,7 @@ export const RaxdevExchangeModal: React.FC<RaxdevExchangeModalProps> = ({
                 className="flex min-h-[48px] w-full items-center justify-between rounded-2xl bg-[#3A2D24] px-4 text-sm font-semibold text-[#FFFDF8] hover:bg-[#524034]"
               >
                 <span className="flex items-center gap-2">
-                  <Gem className="h-4 w-4 text-[#7DD3FC]" />
+                  <ZnSlika k="dia" px={24} />
                   <span>{sl ? 'Kupi diamante' : 'Buy Diamonds'}</span>
                 </span>
                 <ExternalLink className="h-4 w-4 opacity-80" />
@@ -283,11 +284,11 @@ export const RaxdevExchangeModal: React.FC<RaxdevExchangeModalProps> = ({
             <div className="rounded-2xl border border-[#3A2D24]/10 bg-white p-4">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-display text-sm font-bold text-[#3A2D24]">
-                  mRX <ArrowRight className="inline h-3.5 w-3.5" /> RX
+                  <ZnSlika k="mrx" px={24} /> mRX <ArrowRight className="inline h-3.5 w-3.5" /> <ZnSlika k="rx" px={24} /> RX
                 </h3>
                 {wallet.rxLeftToday !== null && (
                   <span className="font-mono-num text-[11px] font-semibold text-[#736255]">
-                    {sl ? `Danes še: ${wallet.rxLeftToday} RX` : `Left today: ${wallet.rxLeftToday} RX`}
+                    <Zn t={sl ? `Danes še: ${wallet.rxLeftToday} RX` : `Left today: ${wallet.rxLeftToday} RX`} />
                   </span>
                 )}
               </div>
@@ -299,7 +300,7 @@ export const RaxdevExchangeModal: React.FC<RaxdevExchangeModalProps> = ({
                   onClick={() => handleConvert(1)}
                   className="min-h-[42px] flex-1 rounded-xl bg-[#6B9B42] px-3 text-xs font-semibold text-white hover:bg-[#5B8636] disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap"
                 >
-                  {sl ? 'Pretvori → +1 RX' : 'Convert → +1 RX'}
+                  <Zn t={sl ? 'Pretvori → +1 RX' : 'Convert → +1 RX'} />
                 </button>
                 {maxRxAllowed >= 2 && (
                   <button
@@ -308,7 +309,7 @@ export const RaxdevExchangeModal: React.FC<RaxdevExchangeModalProps> = ({
                     onClick={() => handleConvert(maxRxAllowed)}
                     className="min-h-[42px] rounded-xl border border-[#6B9B42]/40 bg-[#F1F7E9] px-3 text-xs font-semibold text-[#3C6120] hover:bg-[#E4F0D7] disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap"
                   >
-                    +{maxRxAllowed} RX
+                    <Zn t={`+${maxRxAllowed} RX`} />
                   </button>
                 )}
               </div>
@@ -318,7 +319,7 @@ export const RaxdevExchangeModal: React.FC<RaxdevExchangeModalProps> = ({
             <div className="rounded-2xl border border-[#3A2D24]/10 bg-white p-4">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-display text-sm font-bold text-[#3A2D24]">
-                  RX <ArrowRight className="inline h-3.5 w-3.5" /> 💎
+                  <ZnSlika k="rx" px={24} /> RX <ArrowRight className="inline h-3.5 w-3.5" /> <ZnSlika k="dia" px={26} />
                 </h3>
                 <span className="text-[11px] font-semibold text-[#736255]">
                   {sl ? 'Samo v to smer' : 'One-way only'}
@@ -337,10 +338,10 @@ export const RaxdevExchangeModal: React.FC<RaxdevExchangeModalProps> = ({
                       className="flex min-h-[70px] flex-col items-center justify-center rounded-xl border border-[#3A2D24]/12 bg-[#FAF6EE] px-2 py-2 text-center transition-colors hover:border-[#3A7BBF] hover:bg-[#F2F8FD] disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       <span className="font-mono-num text-sm font-bold text-[#3A7BBF]">
-                        +{b.diamonds} 💎
+                        <Zn t={`+${b.diamonds} 💎`} />
                       </span>
                       <span className="font-mono-num mt-0.5 text-[11px] font-semibold text-[#3A2D24]">
-                        {b.rx} RX
+                        <Zn t={`${b.rx} RX`} />
                       </span>
                       {b.badgeSl && (
                         <span className="mt-0.5 text-[10px] font-bold text-[#5A8738]">
@@ -361,7 +362,7 @@ export const RaxdevExchangeModal: React.FC<RaxdevExchangeModalProps> = ({
                 rel="noopener noreferrer"
                 className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-[#3A2D24] px-4 text-xs font-semibold text-[#FFFDF8] hover:bg-[#524034]"
               >
-                <Gem className="h-3.5 w-3.5 text-[#7DD3FC]" />
+                <ZnSlika k="dia" px={22} />
                 <span>{sl ? 'Kupi diamante' : 'Buy Diamonds'}</span>
                 <ExternalLink className="h-3.5 w-3.5 opacity-80" />
               </a>
