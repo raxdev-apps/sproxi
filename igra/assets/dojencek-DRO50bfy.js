@@ -1,1 +1,0 @@
-var e=new URL(`dojencek-Dhfn8Z2W.glb`,import.meta.url).href;export{e as default};

@@ -1,1 +1,0 @@
-var e=new URL(`jajce-D6pPpnIR.glb`,import.meta.url).href;export{e as default};
